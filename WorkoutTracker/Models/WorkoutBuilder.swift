@@ -15,7 +15,7 @@ enum WorkoutBuilder {
     }
 
     @discardableResult
-    static func start(routine: Routine, in context: ModelContext) -> Workout {
+    static func start(routine: Routine, in context: ModelContext, settings: AppSettings = AppServices.settings) -> Workout {
         let workout = Workout(name: routine.name)
         context.insert(workout)
         workout.routine = routine
@@ -25,7 +25,7 @@ enum WorkoutBuilder {
         for item in routine.sortedItems {
             guard let exercise = item.exercise else { continue }
             let targets = item.targets(for: phase)
-            let entry = addEntry(for: exercise, to: workout, sets: targets.sets, reps: targets.reps, in: context)
+            let entry = addEntry(for: exercise, to: workout, sets: targets.sets, reps: targets.reps, in: context, settings: settings)
             entry.groupID = item.groupID
             entry.restSeconds = item.restSeconds
         }
@@ -34,7 +34,7 @@ enum WorkoutBuilder {
     }
 
     @discardableResult
-    static func repeatWorkout(_ source: Workout, in context: ModelContext) -> Workout {
+    static func repeatWorkout(_ source: Workout, in context: ModelContext, settings: AppSettings = AppServices.settings) -> Workout {
         let workout = Workout(name: source.name)
         context.insert(workout)
         let program = Program.active(in: context)
@@ -45,7 +45,7 @@ enum WorkoutBuilder {
         }
         for entry in source.sortedEntries {
             guard let exercise = entry.exercise else { continue }
-            let copy = addEntry(for: exercise, to: workout, sets: max(entry.doneSets.count, 1), reps: nil, in: context)
+            let copy = addEntry(for: exercise, to: workout, sets: max(entry.doneSets.count, 1), reps: nil, in: context, settings: settings)
             copy.groupID = entry.groupID
             copy.restSeconds = entry.restSeconds
         }
@@ -61,7 +61,8 @@ enum WorkoutBuilder {
         to workout: Workout,
         sets count: Int? = nil,
         reps: Int? = nil,
-        in context: ModelContext
+        in context: ModelContext,
+        settings: AppSettings = AppServices.settings
     ) -> WorkoutEntry {
         let entry = WorkoutEntry(order: (workout.sortedEntries.map(\.order).max() ?? -1) + 1)
         context.insert(entry)
@@ -82,7 +83,7 @@ enum WorkoutBuilder {
                 weight = source.weightKg
             } else if let latest {
                 weight = LoadEstimator.weight(
-                    forReps: setReps, e1RM: latest.bestE1RM, equipment: exercise.equipment, settings: AppServices.settings
+                    forReps: setReps, e1RM: latest.bestE1RM, equipment: exercise.equipment, settings: settings
                 )
             } else {
                 weight = 0
