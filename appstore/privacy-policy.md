@@ -11,3 +11,5 @@ Backups you export are files you choose where to save; the app does not upload t
 The app asks for permission to send notifications, used only to tell you when a rest period is over. It also shows a Live Activity on your lock screen while a workout is in progress.
 
 If this policy changes, the updated version will be published at this address.
+
+Questions about this policy can be sent to mateus@junges.dev.

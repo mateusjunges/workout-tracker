@@ -78,6 +78,10 @@ iPhone 6.9" display, 1320 x 2868, in `appstore/screenshots`, in this order:
 5. 05-progress.png: Watch every lift grow
 6. 06-program.png: New exercises, same days
 
-## Still needed
+## URLs
 
-Support URL and privacy policy URL, plus the contact details for App Review.
+Support URL: https://gist.github.com/mateusjunges/a83d43076fb1e8a9e9a87214ecc5e67b (source in `support.md`)
+
+Privacy policy URL: https://gist.github.com/mateusjunges/ae2b5ecc48cb9a5f91d4f674dbd47e3b (source in `privacy-policy.md`)
+
+Contact email: mateus@junges.dev
