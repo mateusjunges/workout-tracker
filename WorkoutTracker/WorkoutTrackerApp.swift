@@ -58,7 +58,7 @@ struct WorkoutTrackerApp: App {
         DataMaintenance.run(context)
         DataMaintenance.removeAbandonedRoutines(context)
         DataMaintenance.stampUpdates(on: context)
-        DataMaintenance.runAfterCloudImports(on: context)
+        DataMaintenance.runAfterCloudImports()
         LiveActivityBridge.handler = { action in
             AppServices.session.handle(action)
         }
