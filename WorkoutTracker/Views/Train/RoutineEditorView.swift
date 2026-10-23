@@ -216,6 +216,8 @@ struct RoutineEditorView: View {
             context.delete(routine)
         } else if name.isEmpty {
             routine.name = "Untitled day"
+        } else if name != routine.name {
+            routine.name = name
         }
     }
 }

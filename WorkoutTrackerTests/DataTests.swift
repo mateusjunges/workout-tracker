@@ -138,14 +138,25 @@ struct DataMaintenanceTests {
         let store = try TestStore()
         let program = store.program()
         _ = store.routine("", in: program, exercises: [])
+        _ = store.routine(" \t", in: program, exercises: [])
         let named = store.routine("Legs", in: program, exercises: [])
         let unnamedWithExercises = store.routine("", in: program, exercises: [store.exercise("Squat", .legs)])
         try store.context.save()
 
-        DataMaintenance.removeAbandonedRoutines(store.context)
+        DataMaintenance.tidyRoutines(store.context)
 
         #expect(try store.count(Routine.self) == 2)
         #expect(program.sortedRoutines.contains { $0 === named })
         #expect(program.sortedRoutines.contains { $0 === unnamedWithExercises })
+    }
+
+    @Test func trimsStrayWhitespaceFromDayNames() throws {
+        let store = try TestStore()
+        let quads = store.routine("Quads\t", in: store.program(), exercises: [store.exercise("Squat", .legs)])
+        try store.context.save()
+
+        DataMaintenance.tidyRoutines(store.context)
+
+        #expect(quads.name == "Quads")
     }
 }

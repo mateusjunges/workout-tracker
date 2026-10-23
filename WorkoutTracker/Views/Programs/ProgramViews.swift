@@ -99,6 +99,8 @@ struct ProgramFormSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
+                        let name = program.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                        program.name = name.isEmpty ? "Program" : name
                         program.setPlan(plan.map { ($0.phase, $0.weeks) }, in: context)
                         dismiss()
                     }

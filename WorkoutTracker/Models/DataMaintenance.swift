@@ -12,12 +12,18 @@ enum DataMaintenance {
         }
     }
 
-    /// Days created and left without a name or exercises, for example when the app was closed
-    /// while the editor was open. Only run at launch, never while a day may be being edited.
-    static func removeAbandonedRoutines(_ context: ModelContext) {
+    /// Trims stray whitespace from day names and removes days left without a name or exercises,
+    /// for example when the app was closed while the editor was open. Only run at launch, never
+    /// while a day may be being edited.
+    static func tidyRoutines(_ context: ModelContext) {
         let routines = (try? context.fetch(FetchDescriptor<Routine>())) ?? []
-        for routine in routines where routine.name.trimmingCharacters(in: .whitespaces).isEmpty && routine.sortedItems.isEmpty {
-            context.delete(routine)
+        for routine in routines {
+            let name = routine.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if name.isEmpty && routine.sortedItems.isEmpty {
+                context.delete(routine)
+            } else if name != routine.name {
+                routine.name = name
+            }
         }
         if context.hasChanges { try? context.save() }
     }
