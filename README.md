@@ -12,6 +12,14 @@ Open `WorkoutTracker.xcodeproj` in Xcode and run the `WorkoutTracker` scheme on 
 
 Debug builds accept a `-demo` launch argument that fills an empty database with ten weeks of sample Push, Pull and Legs workouts, which is handy for trying the charts.
 
+## Tests
+
+Unit tests live in `WorkoutTrackerTests` and use Swift Testing with an in-memory store. Run them from Xcode with Cmd+U, or from the command line:
+
+```sh
+xcodebuild test -project WorkoutTracker.xcodeproj -scheme WorkoutTracker -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
+```
+
 ## iCloud
 
 The app uses the `iCloud.dev.junges.WorkoutTracker` CloudKit container. Builds run from Xcode talk to the CloudKit development environment, while TestFlight and App Store builds use production, which is a separate database. Before the first TestFlight build, deploy the schema to production in the [CloudKit Console](https://icloud.developer.apple.com). From then on, schema changes must be additive: new properties need a default value or must be optional, and existing ones cannot be renamed or removed.
