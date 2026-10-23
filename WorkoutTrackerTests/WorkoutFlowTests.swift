@@ -100,7 +100,7 @@ struct WorkoutBuilderTests {
 @MainActor
 struct WorkoutSessionTests {
     private func makeSession(_ store: TestStore) -> (WorkoutSession, RestTimer) {
-        let timer = RestTimer()
+        let timer = RestTimer(defaults: throwawayDefaults(), notifies: false)
         return (WorkoutSession(container: store.container, settings: makeSettings(), restTimer: timer), timer)
     }
 
@@ -166,5 +166,43 @@ struct WorkoutSessionTests {
         entries[1].sortedSets.forEach { $0.isDone = true }
         // Once the selected exercise is done, the next unfinished one comes up.
         #expect(session.currentSet(in: workout) === entries[0].sortedSets[0])
+    }
+}
+
+@MainActor
+struct RestTimerTests {
+    @Test func comesBackAfterTheAppIsRelaunched() {
+        let defaults = throwawayDefaults()
+        let first = RestTimer(defaults: defaults, notifies: false)
+        first.start(seconds: 120)
+
+        // A new timer reading the same defaults stands in for the app being launched again.
+        let relaunched = RestTimer(defaults: defaults, notifies: false)
+        defer { relaunched.skip() }
+
+        #expect(relaunched.isRunning)
+        #expect(relaunched.total == 120)
+        #expect(relaunched.endDate == first.endDate)
+        first.skip()
+    }
+
+    @Test func doesNotRestoreARestThatAlreadyEnded() {
+        let defaults = throwawayDefaults()
+        defaults.set(Date.now.addingTimeInterval(-30), forKey: "restEndDate")
+        defaults.set(90.0, forKey: "restTotal")
+
+        let timer = RestTimer(defaults: defaults, notifies: false)
+
+        #expect(!timer.isRunning)
+        #expect(defaults.object(forKey: "restEndDate") == nil)
+    }
+
+    @Test func skippingForgetsTheSavedRest() {
+        let defaults = throwawayDefaults()
+        let timer = RestTimer(defaults: defaults, notifies: false)
+        timer.start(seconds: 60)
+        timer.skip()
+
+        #expect(!RestTimer(defaults: defaults, notifies: false).isRunning)
     }
 }

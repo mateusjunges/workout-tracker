@@ -10,9 +10,26 @@ final class RestTimer {
     private(set) var completions = 0
 
     private var task: Task<Void, Never>?
+    private let defaults: UserDefaults
+    private let notifies: Bool
     private static let notificationID = "rest-timer"
+    private static let endKey = "restEndDate"
+    private static let totalKey = "restTotal"
 
     var isRunning: Bool { endDate != nil }
+
+    /// Restores a rest still running from before the app was closed, for example when iOS ended
+    /// it in the background. `notifies` is off in tests.
+    init(defaults: UserDefaults = .standard, notifies: Bool = true) {
+        self.defaults = defaults
+        self.notifies = notifies
+        if let end = defaults.object(forKey: Self.endKey) as? Date, end > .now {
+            total = defaults.double(forKey: Self.totalKey)
+            run(until: end)
+        } else {
+            clearSaved()
+        }
+    }
 
     func start(seconds: Int) {
         total = TimeInterval(seconds)
@@ -35,22 +52,40 @@ final class RestTimer {
     func skip() {
         task?.cancel()
         endDate = nil
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.notificationID])
+        clearSaved()
+        if notifies {
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.notificationID])
+        }
     }
 
     private func schedule(until date: Date) {
+        run(until: date)
+        defaults.set(date, forKey: Self.endKey)
+        defaults.set(total, forKey: Self.totalKey)
+        scheduleNotification(at: date)
+    }
+
+    /// Counts down to `date` without touching the notification, which is already pending when
+    /// a saved rest is restored.
+    private func run(until date: Date) {
         endDate = date
         task?.cancel()
         task = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(date.timeIntervalSinceNow))
             guard !Task.isCancelled, let self else { return }
             self.endDate = nil
+            self.clearSaved()
             self.completions += 1
         }
-        scheduleNotification(at: date)
+    }
+
+    private func clearSaved() {
+        defaults.removeObject(forKey: Self.endKey)
+        defaults.removeObject(forKey: Self.totalKey)
     }
 
     private func scheduleNotification(at date: Date) {
+        guard notifies else { return }
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [Self.notificationID])
         let interval = date.timeIntervalSinceNow
