@@ -78,7 +78,9 @@ enum DataMaintenance {
     /// Stamps `updatedAt` on every record the app changes. Inserted records already carry their
     /// dates, which a restore sets to the original values.
     static func stampUpdates(on context: ModelContext) {
-        _ = NotificationCenter.default.addObserver(forName: ModelContext.willSave, object: context, queue: nil) { _ in
+        _ = NotificationCenter.default.addObserver(forName: ModelContext.willSave, object: context, queue: nil) { notification in
+            // The context comes from the notification rather than a capture, as it is not Sendable.
+            guard let context = notification.object as? ModelContext else { return }
             MainActor.assumeIsolated {
                 let now = Date.now
                 for model in context.changedModelsArray {
@@ -89,8 +91,9 @@ enum DataMaintenance {
         }
     }
 
-    /// Runs maintenance whenever an iCloud import finishes, seeding the library if it is still empty.
-    static func runAfterCloudImports(on context: ModelContext) {
+    /// Runs maintenance on the app's store whenever an iCloud import finishes, seeding the library
+    /// if it is still empty.
+    static func runAfterCloudImports() {
         _ = NotificationCenter.default.addObserver(
             forName: NSPersistentCloudKitContainer.eventChangedNotification,
             object: nil,
@@ -99,6 +102,7 @@ enum DataMaintenance {
             guard let event = notification.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey] as? NSPersistentCloudKitContainer.Event,
                   event.type == .import, event.endDate != nil else { return }
             MainActor.assumeIsolated {
+                let context = AppServices.container.mainContext
                 SeedData.seedIfNeeded(context, ignoringOtherDevices: true)
                 run(context)
             }
