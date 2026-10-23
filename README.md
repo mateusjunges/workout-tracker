@@ -23,3 +23,16 @@ xcodebuild test -project WorkoutTracker.xcodeproj -scheme WorkoutTracker -destin
 ## iCloud
 
 The app uses the `iCloud.dev.junges.WorkoutTracker` CloudKit container. Builds run from Xcode talk to the CloudKit development environment, while TestFlight and App Store builds use production, which is a separate database. Before the first TestFlight build, deploy the schema to production in the [CloudKit Console](https://icloud.developer.apple.com). From then on, schema changes must be additive: new properties need a default value or must be optional, and existing ones cannot be renamed or removed.
+
+## Releasing
+
+Builds go to TestFlight through Xcode Cloud, which builds on Apple's machines, signs with the team's certificates and numbers each build automatically.
+
+1. In App Store Connect, create the app with the bundle ID `dev.junges.WorkoutTracker`. The App Store name has to be unique, so it can differ from the home screen name, Workouts.
+2. In the [CloudKit Console](https://icloud.developer.apple.com), deploy the schema to production. TestFlight builds use the production database, so sync only works there after this step.
+3. In Xcode, choose Product, Xcode Cloud, Create Workflow, and grant access to the GitHub repository.
+4. Set the workflow to start on changes to `main`, add a Test action on an iPhone simulator and an Archive action for iOS, and add a TestFlight post action for an internal testing group.
+5. Add yourself to that internal group and install the build with the TestFlight app.
+
+The version lives in the project's build settings (`MARKETING_VERSION`), shared by the app and the Live Activity extension. Raise it for each release; Xcode Cloud sets the build number. The app declares that it only uses exempt encryption, so uploads skip the export compliance question.
+
