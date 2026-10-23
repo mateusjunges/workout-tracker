@@ -119,11 +119,15 @@ final class TestStore {
     }
 }
 
+/// A defaults suite of its own, so tests never touch the app's stored values.
+func throwawayDefaults() -> UserDefaults {
+    UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
+}
+
 /// Settings kept in a throwaway defaults suite and never synced to iCloud.
 @MainActor
 func makeSettings(unit: WeightUnit = .kg) -> AppSettings {
-    let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
-    let settings = AppSettings(defaults: defaults, cloud: nil)
+    let settings = AppSettings(defaults: throwawayDefaults(), cloud: nil)
     settings.unit = unit
     return settings
 }
