@@ -1,0 +1,83 @@
+# App Store listing
+
+English (U.S.), version 1.0.
+
+## Name
+
+Track Your Workouts
+
+## Subtitle
+
+Programs, phases and plates
+
+## Promotional text
+
+Plan your split, rotate exercises every few months and switch rep phases, while the app works out your weights, plates and rest.
+
+## Description
+
+Track Your Workouts is built for lifters who train on a weekly split and change things up on a schedule.
+
+PLAN PROGRAMS, NOT JUST WORKOUTS
+Set up the days of your split, one muscle group per day if you like, and follow them in order. Every few months, start the next program: your days are copied over, so you only swap the exercises that change.
+
+PHASES THAT SET YOUR REPS
+Strength, Hypertrophy, Endurance or phases of your own set the sets and reps for every exercise, with overrides for the ones that need them. Plan the order, like Strength, Hypertrophy, Strength, and get a nudge when it is time to switch.
+
+WEIGHTS THAT FOLLOW THE PHASE
+Starting a workout fills in the weights from the last time you did each exercise in the same phase. New to a phase? The weight is estimated from your estimated one rep max and rounded to the plates you own.
+
+FAST LOGGING
+Spin to the weight and reps and tap the check. See the plates to load on each side of the bar, pair exercises into bisets and trisets, and rest with a timer set per exercise.
+
+LOG FROM THE LOCK SCREEN
+A Live Activity shows your next set and the rest countdown on the lock screen and in the Dynamic Island, with buttons to adjust the weight and reps and log the set without opening the app.
+
+SEE YOUR PROGRESS
+Charts show estimated one rep max, weight, volume and reps over time, colored by phase. Every program gets a summary of weekly sets per muscle and how your lifts moved compared with the previous one.
+
+YOUR DATA STAYS YOURS
+No account and no tracking. Workouts are stored on your iPhone and synced through your private iCloud account, and you can export a backup file whenever you like.
+
+## Keywords
+
+gym,lifting,workout log,strength,hypertrophy,split,barbell,plate calculator,rest timer,1rm,sets,reps
+
+## Categories
+
+Primary: Health & Fitness. No secondary category.
+
+## Age rating
+
+Every content question answered "None" or "No", which gives 4+.
+
+## Price and availability
+
+Free, available in all countries and regions.
+
+## App privacy
+
+Data Not Collected. The app has no account, analytics or advertising; workouts stay on the device and in the user's private iCloud database, which the developer cannot access.
+
+## Copyright
+
+2026 Mateus Junges
+
+## App Review notes
+
+No account or sign in is needed. Data is stored on the device and synced through the user's private iCloud account. To see sample history quickly, open Programs, start a program, add a day with a few exercises, then start it from the Train tab.
+
+## Screenshots
+
+iPhone 6.9" display, 1320 x 2868, in `appstore/screenshots`, in this order:
+
+1. 01-train.png: Your split, ready to go
+2. 02-workout.png: Plates, worked out
+3. 03-logger.png: Log a set in seconds
+4. 04-live.png: Log from the lock screen
+5. 05-progress.png: Watch every lift grow
+6. 06-program.png: New exercises, same days
+
+## Still needed
+
+Support URL and privacy policy URL, plus the contact details for App Review.
