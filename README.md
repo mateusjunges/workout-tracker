@@ -26,13 +26,29 @@ The app uses the `iCloud.dev.junges.WorkoutTracker` CloudKit container. Builds r
 
 ## Releasing
 
-Builds go to TestFlight through Xcode Cloud, which builds on Apple's machines, signs with the team's certificates and numbers each build automatically.
+Publishing a GitHub release uploads a build to TestFlight. The workflow in `.github/workflows/testflight.yml` runs the tests, archives the app on GitHub's Xcode 27 runner and uploads it with an App Store Connect API key. The release tag sets the version, so `v1.2.0` becomes version 1.2.0, and the workflow run number becomes the build number.
 
-1. In App Store Connect, create the app with the bundle ID `dev.junges.WorkoutTracker`. The App Store name has to be unique, so it can differ from the home screen name, Workouts.
-2. In the [CloudKit Console](https://icloud.developer.apple.com), deploy the schema to production. TestFlight builds use the production database, so sync only works there after this step.
-3. In Xcode, choose Product, Xcode Cloud, Create Workflow, and grant access to the GitHub repository.
-4. Set the workflow to start on changes to `main`, add a Test action on an iPhone simulator and an Archive action for iOS, and add a TestFlight post action for an internal testing group.
-5. Add yourself to that internal group and install the build with the TestFlight app.
+One time setup:
 
-The version lives in the project's build settings (`MARKETING_VERSION`), shared by the app and the Live Activity extension. Raise it for each release; Xcode Cloud sets the build number. The app declares that it only uses exempt encryption, so uploads skip the export compliance question.
+1. Run the app once on an iPhone from Xcode with the team selected. This registers the app, the widget extension and the iCloud container with the developer account.
+2. In App Store Connect, create the app with the bundle ID `dev.junges.WorkoutTracker`. The App Store name has to be unique, so it can differ from the home screen name, Workouts.
+3. In App Store Connect, under Users and Access, Integrations, App Store Connect API, create a team key with the Admin role, which automatic signing needs to create the distribution certificate and profiles. Download the `.p8` file; it can only be downloaded once.
+4. Add the key to the repository secrets:
 
+   ```sh
+   gh secret set APP_STORE_CONNECT_API_KEY < AuthKey_XXXXXXXXXX.p8
+   gh secret set APP_STORE_CONNECT_KEY_ID --body XXXXXXXXXX
+   gh secret set APP_STORE_CONNECT_ISSUER_ID --body 00000000-0000-0000-0000-000000000000
+   ```
+
+5. In the [CloudKit Console](https://icloud.developer.apple.com), deploy the schema to production. TestFlight builds use the production database, so sync only works there after this step.
+
+To release, publish a release from `main`:
+
+```sh
+gh release create v1.0.0 --generate-notes
+```
+
+The workflow can also be started by hand from the Actions tab with a version. The build shows up in TestFlight once Apple has processed it, usually within a few minutes of the upload. Each run takes about ten minutes on a macOS runner, which GitHub bills at ten times the Linux rate for private repositories.
+
+The version lives in the project's build settings (`MARKETING_VERSION`), shared by the app and the Live Activity extension, and the workflow overrides it from the tag. The app declares that it only uses exempt encryption, so uploads skip the export compliance question.
