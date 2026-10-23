@@ -90,5 +90,5 @@ Contact email: mateus@junges.dev
 
 In `appstore/creative`, with key content kept inside the safe areas of Apple's templates:
 
-1. header.png: 3840 x 1646 (21:9), "Lift in phases"
+1. header.png: 3840 x 1646 (21:9), a tilted wall of app screens with the workout screen in the center
 2. search-results.png: 3840 x 2560 (3:2), "Every set, on plan"
