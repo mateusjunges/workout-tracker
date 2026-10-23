@@ -15,7 +15,7 @@ enum WorkoutBuilder {
     }
 
     @discardableResult
-    static func start(routine: Routine, in context: ModelContext, settings: AppSettings = AppServices.settings) -> Workout {
+    static func start(routine: Routine, in context: ModelContext, settings: AppSettings? = nil) -> Workout {
         let workout = Workout(name: routine.name)
         context.insert(workout)
         workout.routine = routine
@@ -34,7 +34,7 @@ enum WorkoutBuilder {
     }
 
     @discardableResult
-    static func repeatWorkout(_ source: Workout, in context: ModelContext, settings: AppSettings = AppServices.settings) -> Workout {
+    static func repeatWorkout(_ source: Workout, in context: ModelContext, settings: AppSettings? = nil) -> Workout {
         let workout = Workout(name: source.name)
         context.insert(workout)
         let program = Program.active(in: context)
@@ -62,8 +62,9 @@ enum WorkoutBuilder {
         sets count: Int? = nil,
         reps: Int? = nil,
         in context: ModelContext,
-        settings: AppSettings = AppServices.settings
+        settings: AppSettings? = nil
     ) -> WorkoutEntry {
+        let settings = settings ?? AppServices.settings
         let entry = WorkoutEntry(order: (workout.sortedEntries.map(\.order).max() ?? -1) + 1)
         context.insert(entry)
         entry.workout = workout
