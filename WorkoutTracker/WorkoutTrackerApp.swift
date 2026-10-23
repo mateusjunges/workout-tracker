@@ -24,7 +24,22 @@ enum AppServices {
         Routine.self, RoutineItem.self, Workout.self, WorkoutEntry.self, WorkoutSet.self,
     ])
 
+    /// Unit tests run inside the app, and on CI without the iCloud entitlement. CloudKit stops the
+    /// process when its container is missing from the entitlements, so the test host keeps its
+    /// store in memory and off iCloud; the tests create their own stores anyway.
+    static var isRunningTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
     static let container: ModelContainer = {
+        if isRunningTests {
+            let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+            do {
+                return try ModelContainer(for: schema, configurations: configuration)
+            } catch {
+                fatalError("Could not create the test data store: \(error)")
+            }
+        }
         do {
             let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .private(cloudContainerID))
             return try ModelContainer(for: schema, configurations: configuration)
