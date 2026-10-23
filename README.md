@@ -22,7 +22,7 @@ xcodebuild test -project WorkoutTracker.xcodeproj -scheme WorkoutTracker -destin
 
 ## iCloud
 
-The app uses the `iCloud.dev.junges.WorkoutTracker` CloudKit container. Builds run from Xcode talk to the CloudKit development environment, while TestFlight and App Store builds use production, which is a separate database. Before the first TestFlight build, deploy the schema to production in the [CloudKit Console](https://icloud.developer.apple.com). From then on, schema changes must be additive: new properties need a default value or must be optional, and existing ones cannot be renamed or removed.
+The app uses the `iCloud.dev.junges.WorkoutTracker` CloudKit container. Builds run from Xcode talk to the CloudKit development environment, while TestFlight and App Store builds use production, which is a separate database. Before the first TestFlight build, deploy the schema to production in the [CloudKit Console](https://icloud.developer.apple.com). The development schema only knows the record types that were synced, so first run a debug build once with the `-initCloudKitSchema` launch argument on a device signed in to iCloud; it creates every record type without touching the app's data. After a model change, run it again before deploying. From then on, schema changes must be additive: new properties need a default value or must be optional, and existing ones cannot be renamed or removed.
 
 ## Releasing
 

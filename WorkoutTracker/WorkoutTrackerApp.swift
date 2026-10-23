@@ -19,10 +19,11 @@ enum AppServices {
 
     /// Syncs through the user's private iCloud database. Falls back to a local store, the same file
     /// on disk, if CloudKit cannot be set up, so the app never loses access to its data.
-    static let schema = Schema([
+    static let models: [any PersistentModel.Type] = [
         Exercise.self, Phase.self, PhaseOverride.self, PhaseStep.self, Program.self,
         Routine.self, RoutineItem.self, Workout.self, WorkoutEntry.self, WorkoutSet.self,
-    ])
+    ]
+    static let schema = Schema(models)
 
     /// Unit tests run inside the app, and on CI without the iCloud entitlement. CloudKit stops the
     /// process when its container is missing from the entitlements, so the test host keeps its
@@ -40,6 +41,11 @@ enum AppServices {
                 fatalError("Could not create the test data store: \(error)")
             }
         }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-initCloudKitSchema") {
+            CloudKitSchema.initialize(models: models, containerID: cloudContainerID)
+        }
+        #endif
         do {
             let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .private(cloudContainerID))
             return try ModelContainer(for: schema, configurations: configuration)
