@@ -85,3 +85,10 @@ Support URL: https://gist.github.com/mateusjunges/a83d43076fb1e8a9e9a87214ecc5e6
 Privacy policy URL: https://gist.github.com/mateusjunges/ae2b5ecc48cb9a5f91d4f674dbd47e3b (source in `privacy-policy.md`)
 
 Contact email: mateus@junges.dev
+
+## Header and search results
+
+In `appstore/creative`, with key content kept inside the safe areas of Apple's templates:
+
+1. header.png: 3840 x 1646 (21:9), "Lift in phases"
+2. search-results.png: 3840 x 2560 (3:2), "Every set, on plan"
