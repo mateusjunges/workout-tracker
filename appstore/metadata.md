@@ -65,7 +65,7 @@ Data Not Collected. The app has no account, analytics or advertising; workouts s
 
 ## App Review notes
 
-No account or sign in is needed. Data is stored on the device and synced through the user's private iCloud account. To see sample history quickly, open Programs, start a program, add a day with a few exercises, then start it from the Train tab.
+No account or sign in is needed. On first launch the app creates a starter program with five training days (Chest, Back, Legs, Shoulders, Arms). On the Train tab, tap Start on a day, then tap a set to adjust its weight and reps and log it. Logging a set starts the rest timer. While a workout is in progress, a Live Activity on the lock screen shows the next set and the rest countdown, and can log the set too. Data stays on the device and syncs through the user's private iCloud account.
 
 ## Screenshots
 
