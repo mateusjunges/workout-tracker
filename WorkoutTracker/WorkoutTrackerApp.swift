@@ -19,8 +19,12 @@ enum AppServices {
 
     /// Syncs through the user's private iCloud database. Falls back to a local store, the same file
     /// on disk, if CloudKit cannot be set up, so the app never loses access to its data.
+    static let schema = Schema([
+        Exercise.self, Phase.self, PhaseOverride.self, PhaseStep.self, Program.self,
+        Routine.self, RoutineItem.self, Workout.self, WorkoutEntry.self, WorkoutSet.self,
+    ])
+
     static let container: ModelContainer = {
-        let schema = Schema([Exercise.self, Phase.self, PhaseOverride.self, PhaseStep.self, Program.self, Routine.self, RoutineItem.self, Workout.self, WorkoutEntry.self, WorkoutSet.self])
         do {
             let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .private(cloudContainerID))
             return try ModelContainer(for: schema, configurations: configuration)

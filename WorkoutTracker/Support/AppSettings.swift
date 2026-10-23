@@ -23,7 +23,8 @@ enum WeightUnit: String, CaseIterable, Identifiable {
 @Observable
 final class AppSettings {
     private let defaults: UserDefaults
-    private let cloud: NSUbiquitousKeyValueStore
+    /// iCloud key-value store mirroring the settings; nil keeps them on this device only.
+    private let cloud: NSUbiquitousKeyValueStore?
     @ObservationIgnored private var applyingCloudValues = false
 
     var unit: WeightUnit {
@@ -50,7 +51,7 @@ final class AppSettings {
         didSet { persist(steps, forKey: "steps") }
     }
 
-    init(defaults: UserDefaults = .standard, cloud: NSUbiquitousKeyValueStore = .default) {
+    init(defaults: UserDefaults = .standard, cloud: NSUbiquitousKeyValueStore? = .default) {
         self.defaults = defaults
         self.cloud = cloud
         unit = WeightUnit(rawValue: defaults.string(forKey: "unit") ?? "") ?? .kg
@@ -60,6 +61,7 @@ final class AppSettings {
         plateSets = defaults.dictionary(forKey: "plates") as? [String: [Double]] ?? [:]
         steps = defaults.dictionary(forKey: "steps") as? [String: Double] ?? [:]
 
+        guard let cloud else { return }
         _ = NotificationCenter.default.addObserver(
             forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
             object: cloud,
@@ -75,12 +77,13 @@ final class AppSettings {
     private func persist(_ value: Any, forKey key: String) {
         defaults.set(value, forKey: key)
         if !applyingCloudValues {
-            cloud.set(value, forKey: key)
+            cloud?.set(value, forKey: key)
         }
     }
 
     /// Values changed on another device replace the local ones.
     private func applyCloudValues() {
+        guard let cloud else { return }
         applyingCloudValues = true
         defer { applyingCloudValues = false }
 
@@ -106,6 +109,7 @@ final class AppSettings {
 
     /// Settings chosen before iCloud sync existed are pushed up once.
     private func uploadMissingValues() {
+        guard let cloud else { return }
         let local: [String: Any] = [
             "unit": unit.rawValue, "autoStartRest": autoStartRest, "restSeconds": restSeconds,
             "bars": bars, "plates": plateSets, "steps": steps,
