@@ -306,21 +306,11 @@ private struct RoutineCard: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Text("Day \(day)")
-                            .font(.caption.weight(.bold))
-                            .textCase(.uppercase)
-                            .foregroundStyle(Theme.tertiaryText)
-                        if isNext {
-                            Text("Up next")
-                                .font(.caption2.weight(.bold))
-                                .textCase(.uppercase)
-                                .foregroundStyle(.black)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Theme.accent, in: Capsule())
-                        }
-                    }
+                    Text(isNext
+                        ? "\(Text("Day \(day) · ").foregroundStyle(Theme.tertiaryText))\(Text("Up next").foregroundStyle(Theme.accent))"
+                        : "\(Text("Day \(day)").foregroundStyle(Theme.tertiaryText))")
+                        .font(.caption.weight(.bold))
+                        .textCase(.uppercase)
                     Text(routine.displayName)
                         .font(.title3.weight(.semibold))
                     Text(subtitle)
