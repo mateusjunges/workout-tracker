@@ -20,13 +20,13 @@ struct ActiveWorkoutView: View {
 
     private var entries: [WorkoutEntry] { workout.sortedEntries }
 
-    private var selectedID: PersistentIdentifier? {
+    private var selectedID: UUID? {
         get { session.selectedEntryID }
         nonmutating set { session.selectedEntryID = newValue }
     }
 
     private var selectedEntry: WorkoutEntry? {
-        entries.first { $0.persistentModelID == selectedID } ?? entries.first
+        entries.first { $0.uuid == selectedID } ?? entries.first
     }
 
     var body: some View {
@@ -59,7 +59,7 @@ struct ActiveWorkoutView: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
-            .animation(.snappy, value: selectedEntry?.persistentModelID)
+            .animation(.snappy, value: selectedEntry?.uuid)
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .bottom) {
@@ -162,7 +162,7 @@ struct ActiveWorkoutView: View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 HStack(spacing: 4) {
-                    ForEach(SetGroups.runs(entries), id: \.first?.persistentModelID) { run in
+                    ForEach(SetGroups.runs(entries), id: \.first?.uuid) { run in
                         if run.count > 1 {
                             HStack(spacing: 2) {
                                 Image(systemName: "link")
@@ -202,11 +202,11 @@ struct ActiveWorkoutView: View {
     }
 
     private func chip(for entry: WorkoutEntry) -> some View {
-        let isSelected = entry.persistentModelID == selectedEntry?.persistentModelID
+        let isSelected = entry.uuid == selectedEntry?.uuid
         let done = entry.doneSets.count
         let total = entry.sortedSets.count
         return Button {
-            selectedID = entry.persistentModelID
+            selectedID = entry.uuid
         } label: {
             HStack(spacing: 6) {
                 if total > 0 && done == total {
@@ -227,7 +227,7 @@ struct ActiveWorkoutView: View {
             .background(isSelected ? Theme.raised : .clear, in: Capsule())
         }
         .buttonStyle(.plain)
-        .id(entry.persistentModelID)
+        .id(entry.uuid)
     }
 
     private var emptyState: some View {
@@ -267,7 +267,7 @@ struct ActiveWorkoutView: View {
         return Group {
             if let nextEntry {
                 Button {
-                    selectedID = nextEntry.persistentModelID
+                    selectedID = nextEntry.uuid
                 } label: {
                     Label("Next: \(nextEntry.exercise?.name ?? "exercise")", systemImage: "arrow.right")
                         .labelStyle(TrailingIconLabelStyle())
@@ -308,9 +308,9 @@ struct ActiveWorkoutView: View {
             last = WorkoutBuilder.addEntry(for: exercise, to: workout, in: context)
         }
         if let first = exercises.first, let entry = workout.sortedEntries.first(where: { $0.exercise === first && $0.doneSets.isEmpty }) {
-            selectedID = entry.persistentModelID
+            selectedID = entry.uuid
         } else if let last {
-            selectedID = last.persistentModelID
+            selectedID = last.uuid
         }
     }
 
@@ -447,7 +447,7 @@ private struct EntryCard: View {
             }
             .padding(.bottom, 8)
 
-            ForEach(Array(sets.enumerated()), id: \.element.persistentModelID) { index, set in
+            ForEach(Array(sets.enumerated()), id: \.element.uuid) { index, set in
                 Divider().overlay(Theme.separator)
                 SetRow(
                     number: index + 1,

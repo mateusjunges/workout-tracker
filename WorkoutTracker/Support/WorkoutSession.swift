@@ -12,8 +12,9 @@ final class WorkoutSession {
     let settings: AppSettings
     let restTimer: RestTimer
 
-    /// Exercise currently shown on the workout screen.
-    var selectedEntryID: PersistentIdentifier?
+    /// Exercise currently shown on the workout screen. Tracked by `uuid`, which unlike SwiftData's
+    /// identifier does not change when a newly added exercise is saved for the first time.
+    var selectedEntryID: UUID?
 
     @ObservationIgnored private var activity: Activity<WorkoutActivityAttributes>?
     @ObservationIgnored private var lastState: WorkoutActivityAttributes.ContentState?
@@ -38,7 +39,7 @@ final class WorkoutSession {
 
     func selectedEntry(in workout: Workout) -> WorkoutEntry? {
         let entries = workout.sortedEntries
-        return entries.first { $0.persistentModelID == selectedEntryID } ?? entries.first
+        return entries.first { $0.uuid == selectedEntryID } ?? entries.first
     }
 
     /// The set most likely to be performed next, following the selected exercise and its group.
@@ -87,7 +88,7 @@ final class WorkoutSession {
 
         // In a biset or triset, go straight to the next exercise and only rest once the round is done.
         if group.count > 1, let next = SetGroups.nextSet(in: group), let nextEntry = next.entry {
-            selectedEntryID = nextEntry.persistentModelID
+            selectedEntryID = nextEntry.uuid
         }
         if roundComplete && settings.autoStartRest {
             // In a biset or triset the longest rest of the group applies after the round.
@@ -116,7 +117,7 @@ final class WorkoutSession {
         switch action {
         case .logSet:
             if let set {
-                selectedEntryID = set.entry?.persistentModelID
+                selectedEntryID = set.entry?.uuid
                 log(set, weightKg: set.weightKg, reps: set.reps)
             }
         case .adjustReps(let delta):
