@@ -12,6 +12,7 @@ struct HistoryView: View {
 
     /// Program to show, or nil for all of them.
     @State private var programID: PersistentIdentifier?
+    @State private var workoutToDelete: Workout?
 
     private var selectedProgram: Program? {
         programs.first { $0.persistentModelID == programID }
@@ -48,8 +49,9 @@ struct HistoryView: View {
                                         WorkoutRow(workout: workout)
                                     }
                                     .listRowBackground(Theme.card)
-                                    .swipeActions {
-                                        Button("Delete", role: .destructive) { context.delete(workout) }
+                                    // Not a full swipe: deleting asks for confirmation first.
+                                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                        Button("Delete", systemImage: "trash") { workoutToDelete = workout }
                                             .tint(.red)
                                     }
                                 }
@@ -86,6 +88,22 @@ struct HistoryView: View {
             }
             .navigationDestination(for: Workout.self) { workout in
                 WorkoutDetailView(workout: workout)
+            }
+            .confirmationDialog(
+                "Delete \(workoutToDelete?.name ?? "workout")?",
+                isPresented: Binding(get: { workoutToDelete != nil }, set: { if !$0 { workoutToDelete = nil } }),
+                titleVisibility: .visible
+            ) {
+                Button("Delete workout", role: .destructive) {
+                    if let workoutToDelete {
+                        context.delete(workoutToDelete)
+                        try? context.save()
+                    }
+                }
+            } message: {
+                if let workout = workoutToDelete {
+                    Text("\(workout.startedAt.formatted(date: .abbreviated, time: .omitted)), \(counted(workout.doneSets.count, "set")). This cannot be undone.")
+                }
             }
         }
     }
