@@ -1,0 +1,213 @@
+import ActivityKit
+import Foundation
+import Observation
+import SwiftData
+
+/// Owns the flow of the active workout: which set comes next, logging sets and the rest that follows,
+/// and keeping the Live Activity in sync. Used by the workout screen and by Live Activity buttons.
+@MainActor
+@Observable
+final class WorkoutSession {
+    let container: ModelContainer
+    let settings: AppSettings
+    let restTimer: RestTimer
+
+    /// Exercise currently shown on the workout screen.
+    var selectedEntryID: PersistentIdentifier?
+
+    @ObservationIgnored private var activity: Activity<WorkoutActivityAttributes>?
+    @ObservationIgnored private var lastState: WorkoutActivityAttributes.ContentState?
+
+    init(container: ModelContainer, settings: AppSettings, restTimer: RestTimer) {
+        self.container = container
+        self.settings = settings
+        self.restTimer = restTimer
+        activity = Activity<WorkoutActivityAttributes>.activities.first
+    }
+
+    private var context: ModelContext { container.mainContext }
+
+    func activeWorkout() -> Workout? {
+        var descriptor = FetchDescriptor<Workout>(
+            predicate: #Predicate { $0.finishedAt == nil },
+            sortBy: [SortDescriptor(\.startedAt)]
+        )
+        descriptor.fetchLimit = 1
+        return try? context.fetch(descriptor).first
+    }
+
+    func selectedEntry(in workout: Workout) -> WorkoutEntry? {
+        let entries = workout.sortedEntries
+        return entries.first { $0.persistentModelID == selectedEntryID } ?? entries.first
+    }
+
+    /// The set most likely to be performed next, following the selected exercise and its group.
+    func currentSet(in workout: Workout) -> WorkoutSet? {
+        let entries = workout.sortedEntries
+        guard let entry = selectedEntry(in: workout) else { return nil }
+        if let set = entry.sortedSets.first(where: { !$0.isDone }) {
+            return set
+        }
+        let group = SetGroups.group(containing: entry, in: entries)
+        if let set = SetGroups.nextSet(in: group) {
+            return set
+        }
+        let runs = SetGroups.runs(entries)
+        let lastOrder = group.last?.order ?? entry.order
+        let later = runs.filter { ($0.first?.order ?? 0) > lastOrder }
+        let earlier = runs.filter { ($0.first?.order ?? 0) < lastOrder }
+        for run in later + earlier {
+            if let set = SetGroups.nextSet(in: run) { return set }
+        }
+        return nil
+    }
+
+    // MARK: Logging
+
+    func log(_ set: WorkoutSet, weightKg: Double, reps: Int) {
+        let oldWeight = set.weightKg
+        let wasDone = set.isDone
+
+        if abs(oldWeight - weightKg) > 0.0001 {
+            carryForward(from: set, oldWeight: oldWeight, newWeight: weightKg)
+        }
+
+        set.weightKg = weightKg
+        set.reps = reps
+        set.isDone = true
+        if set.completedAt == nil { set.completedAt = .now }
+        // Save right away so a logged set survives the app being killed and syncs promptly.
+        defer { try? context.save() }
+
+        guard !wasDone, let entry = set.entry, let workout = entry.workout else { return }
+        let entries = workout.sortedEntries
+        let group = SetGroups.group(containing: entry, in: entries)
+        let round = entry.sortedSets.firstIndex { $0 === set } ?? 0
+        let roundComplete = group.count == 1 || SetGroups.isRoundComplete(round, in: group)
+
+        // In a biset or triset, go straight to the next exercise and only rest once the round is done.
+        if group.count > 1, let next = SetGroups.nextSet(in: group), let nextEntry = next.entry {
+            selectedEntryID = nextEntry.persistentModelID
+        }
+        if roundComplete && settings.autoStartRest {
+            // In a biset or triset the longest rest of the group applies after the round.
+            let seconds = group.map { $0.restSeconds ?? settings.restSeconds }.max() ?? settings.restSeconds
+            restTimer.start(seconds: seconds)
+        }
+    }
+
+    /// Applies a weight change to the following unlogged sets that still had the old weight.
+    private func carryForward(from set: WorkoutSet, oldWeight: Double, newWeight: Double) {
+        guard let entry = set.entry else { return }
+        for later in entry.sortedSets where later.order > set.order && !later.isDone && abs(later.weightKg - oldWeight) < 0.0001 {
+            later.weightKg = newWeight
+        }
+    }
+
+    // MARK: Live Activity actions
+
+    func handle(_ action: WorkoutLiveAction) {
+        guard let workout = activeWorkout() else {
+            endLiveActivity()
+            return
+        }
+        let set = currentSet(in: workout)
+
+        switch action {
+        case .logSet:
+            if let set {
+                selectedEntryID = set.entry?.persistentModelID
+                log(set, weightKg: set.weightKg, reps: set.reps)
+            }
+        case .adjustReps(let delta):
+            if let set {
+                set.reps = min(max(set.reps + delta, 0), 100)
+            }
+        case .adjustWeight(let steps):
+            if let set {
+                let step = settings.weightStep
+                let current = (settings.display(set.weightKg) / step).rounded() * step
+                let target = min(max(current + Double(steps) * step, 0), settings.unit.maxWeight)
+                let newWeight = settings.kilograms(fromDisplay: target)
+                carryForward(from: set, oldWeight: set.weightKg, newWeight: newWeight)
+                set.weightKg = newWeight
+            }
+        case .skipRest:
+            restTimer.skip()
+        }
+
+        try? context.save()
+        refreshLiveActivity()
+    }
+
+    // MARK: Live Activity
+
+    func liveState(for workout: Workout) -> WorkoutActivityAttributes.ContentState {
+        let set = currentSet(in: workout)
+        let entry = set?.entry
+        let exercise = entry?.exercise
+        let allSets = workout.allSets
+
+        var detail = ""
+        if let set, let entry {
+            let position = (entry.sortedSets.firstIndex { $0 === set } ?? 0) + 1
+            let group = SetGroups.group(containing: entry, in: workout.sortedEntries)
+            let setText = "Set \(position) of \(entry.sortedSets.count)"
+            detail = group.count > 1 ? "\(SetGroups.name(forCount: group.count)) · \(setText)" : setText
+        }
+
+        let restEnd = restTimer.endDate
+        return WorkoutActivityAttributes.ContentState(
+            workoutName: workout.name,
+            exerciseName: exercise?.name ?? workout.name,
+            detail: detail,
+            load: set.map { settings.load($0.weightKg, equipment: exercise?.equipment) } ?? "",
+            reps: set?.reps ?? 0,
+            unit: settings.unit.rawValue,
+            plates: exercise?.equipment == .barbell ? set.flatMap { settings.plateText(forKg: $0.weightKg) } : nil,
+            restStart: restEnd.map { $0.addingTimeInterval(-restTimer.total) },
+            restEnd: restEnd,
+            doneSets: allSets.filter(\.isDone).count,
+            totalSets: allSets.count,
+            allDone: set == nil
+        )
+    }
+
+    /// Starts, updates or ends the Live Activity to match the active workout.
+    func refreshLiveActivity() {
+        guard let workout = activeWorkout() else {
+            endLiveActivity()
+            return
+        }
+        let state = liveState(for: workout)
+        let content = ActivityContent(state: state, staleDate: state.restEnd)
+
+        if let activity, activity.attributes.startedAt == workout.startedAt,
+           activity.activityState == .active || activity.activityState == .stale {
+            guard state != lastState else { return }
+            lastState = state
+            Task { await activity.update(content) }
+            return
+        }
+
+        endLiveActivity()
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        do {
+            activity = try Activity.request(
+                attributes: WorkoutActivityAttributes(startedAt: workout.startedAt),
+                content: content
+            )
+            lastState = state
+        } catch {
+            activity = nil
+        }
+    }
+
+    func endLiveActivity() {
+        for running in Activity<WorkoutActivityAttributes>.activities {
+            Task { await running.end(nil, dismissalPolicy: .immediate) }
+        }
+        activity = nil
+        lastState = nil
+    }
+}

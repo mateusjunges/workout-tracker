@@ -1,0 +1,378 @@
+import SwiftData
+import SwiftUI
+
+struct TrainView: View {
+    @Query(filter: #Predicate<Workout> { $0.finishedAt == nil }, sort: \Workout.startedAt)
+    private var activeWorkouts: [Workout]
+
+    @State private var path = NavigationPath()
+    @State private var summary: Workout?
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            Group {
+                if let workout = activeWorkouts.first {
+                    ActiveWorkoutView(workout: workout) { summary = workout }
+                } else {
+                    StartWorkoutView(path: $path)
+                }
+            }
+            .background(Theme.background)
+            .navigationDestination(for: Routine.self) { routine in
+                RoutineEditorView(routine: routine)
+            }
+            .navigationDestination(for: Program.self) { program in
+                ProgramDetailView(program: program)
+            }
+            .navigationDestination(for: Workout.self) { workout in
+                WorkoutDetailView(workout: workout)
+            }
+        }
+        .sheet(item: $summary) { workout in
+            WorkoutSummaryView(workout: workout)
+        }
+    }
+}
+
+struct StartWorkoutView: View {
+    @Binding var path: NavigationPath
+
+    @Environment(\.modelContext) private var context
+    @Query(filter: #Predicate<Program> { $0.endedAt == nil }, sort: \Program.startedAt, order: .reverse)
+    private var activePrograms: [Program]
+
+    @State private var showingNextProgram = false
+    @State private var editingProgram: Program?
+    @State private var switchingPhase: Program?
+
+    private var program: Program? { activePrograms.first }
+
+    var body: some View {
+        List {
+            Group {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Theme.secondaryText)
+                    Text("Train")
+                        .font(.largeTitle.bold())
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 8)
+
+                if let program {
+                    ProgramCard(
+                        program: program,
+                        onOpen: { path.append(program) },
+                        onEdit: { editingProgram = program },
+                        onSwitchPhase: { switchingPhase = program },
+                        onNextProgram: { showingNextProgram = true }
+                    )
+                } else {
+                    noProgramCard
+                }
+
+                Button {
+                    WorkoutBuilder.startEmpty(in: context)
+                } label: {
+                    Label("Start empty workout", systemImage: "plus")
+                }
+                .buttonStyle(PrimaryButtonStyle())
+
+            }
+            .cardRow(top: 12, bottom: 12)
+
+            if let program {
+                routines(of: program)
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.bottom, 32, for: .scrollContent)
+        .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $showingNextProgram) {
+            NextProgramSheet(current: program)
+        }
+        .sheet(item: $editingProgram) { program in
+            ProgramFormSheet(program: program)
+        }
+        .sheet(item: $switchingPhase) { program in
+            PhasePickerSheet(program: program)
+        }
+    }
+
+    /// The program's days, ready to start. Days are created and organized on the program page.
+    @ViewBuilder
+    private func routines(of program: Program) -> some View {
+        HStack {
+            Text("Days")
+                .font(.title2.bold())
+            Spacer()
+            Button {
+                path.append(program)
+            } label: {
+                Text("Edit")
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Theme.raised, in: Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+        .cardRow(top: 12, bottom: 4)
+
+        if program.sortedRoutines.isEmpty {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("This program has no days yet. Add one for each workout of your split on the program page.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondaryText)
+                Button("Open program") { path.append(program) }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Theme.accent, in: Capsule())
+                    .buttonStyle(.plain)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20)
+            .card()
+            .cardRow(top: 12, bottom: 12)
+        }
+
+        let routines = program.sortedRoutines
+        let next = program.nextRoutine
+        ForEach(Array(routines.enumerated()), id: \.element.persistentModelID) { index, routine in
+            RoutineCard(routine: routine, day: index + 1, phase: program.currentPhase, isNext: routine === next) {
+                WorkoutBuilder.start(routine: routine, in: context)
+            } onEdit: {
+                path.append(routine)
+            }
+            .cardRow(top: 12, bottom: 12)
+        }
+    }
+
+    private var noProgramCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("No active program")
+                .font(.title3.weight(.semibold))
+            Text("A program groups the routines you follow for a few months. Start one to plan your workouts.")
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondaryText)
+            Button("Start a program") { showingNextProgram = true }
+                .buttonStyle(.borderedProminent)
+                .foregroundStyle(.black)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+}
+
+private struct ProgramCard: View {
+    let program: Program
+    let onOpen: () -> Void
+    let onEdit: () -> Void
+    let onSwitchPhase: () -> Void
+    let onNextProgram: () -> Void
+
+    var body: some View {
+        let week = program.currentWeek
+        let planned = max(program.plannedWeeks, 1)
+        let phaseWeek = program.currentPhaseWeek
+
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(program.name.isEmpty ? "Current program" : program.name)
+                        .font(.title3.weight(.semibold))
+                    Text("Week \(week) of \(planned) · since \(program.startedAt.formatted(.dateTime.month(.abbreviated).day()))")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondaryText)
+                }
+                Spacer()
+                Menu {
+                    Button("Program details", systemImage: "chart.bar.xaxis", action: onOpen)
+                    Button("Switch phase", systemImage: "arrow.triangle.swap", action: onSwitchPhase)
+                    Button("Edit program", systemImage: "pencil", action: onEdit)
+                    Button("Start next program", systemImage: "arrow.forward.circle", action: onNextProgram)
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Theme.secondaryText)
+                        .frame(width: 36, height: 36)
+                        .background(Theme.raised, in: Circle())
+                }
+            }
+
+            ProgressView(value: min(Double(week) / Double(planned), 1))
+                .tint(Theme.accent)
+
+            VStack(spacing: 12) {
+                Button(action: onSwitchPhase) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "dial.medium")
+                            .foregroundStyle(Theme.accent)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(program.currentPhase.map { "\($0.name) phase · \($0.scheme)" } ?? "No phase selected")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
+                            Text(phaseDetail(week: phaseWeek))
+                                .font(.caption)
+                                .foregroundStyle(Theme.secondaryText)
+                        }
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.tertiaryText)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                if program.currentPhase == nil {
+                    actionButton("Choose a phase", action: onSwitchPhase)
+                } else if phaseWeek > program.currentPhaseLength {
+                    if let next = program.nextStep, let phase = next.phase {
+                        // One tap to move on to the next step of the plan.
+                        actionButton("Start \(phase.name) · \(phase.scheme)") {
+                            program.startStep(at: (program.currentStepIndex ?? -1) + 1)
+                        }
+                    } else {
+                        actionButton("Time to switch phase", action: onSwitchPhase)
+                    }
+                }
+            }
+            .padding(12)
+            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+            if week >= planned {
+                HStack(spacing: 12) {
+                    Image(systemName: "flag.checkered")
+                        .foregroundStyle(Theme.accent)
+                    Text(week > planned ? "Past the planned \(planned) weeks" : "Last planned week")
+                        .font(.subheadline.weight(.medium))
+                    Spacer()
+                    Button("Plan next", action: onNextProgram)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(Theme.accent, in: Capsule())
+                        .buttonStyle(.plain)
+                }
+                .padding(12)
+                .background(Theme.raised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onOpen)
+    }
+
+    private func phaseDetail(week: Int) -> String {
+        guard program.currentPhase != nil else { return "Choose the rep scheme you are following" }
+        var text = "Week \(week) of \(program.currentPhaseLength)"
+        if let next = program.nextStep?.phase {
+            text += " · Next: \(next.name)"
+        }
+        return text
+    }
+
+    private func actionButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.black)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background(Theme.accent, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct RoutineCard: View {
+    let routine: Routine
+    let day: Int
+    let phase: Phase?
+    let isNext: Bool
+    let onStart: () -> Void
+    let onEdit: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        Text("Day \(day)")
+                            .font(.caption.weight(.bold))
+                            .textCase(.uppercase)
+                            .foregroundStyle(Theme.tertiaryText)
+                        if isNext {
+                            Text("Up next")
+                                .font(.caption2.weight(.bold))
+                                .textCase(.uppercase)
+                                .foregroundStyle(.black)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Theme.accent, in: Capsule())
+                        }
+                    }
+                    Text(routine.displayName)
+                        .font(.title3.weight(.semibold))
+                    Text(subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondaryText)
+                }
+                Spacer()
+                Button(action: onStart) {
+                    Text("Start")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 10)
+                        .background(Theme.accent, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                // A day without exercises has nothing to start; tapping the card opens it to add some.
+                .disabled(routine.sortedItems.isEmpty)
+                .opacity(routine.sortedItems.isEmpty ? 0.35 : 1)
+            }
+
+            if !routine.sortedItems.isEmpty {
+                Text(SetGroups.runs(routine.sortedItems).map { run in
+                    run.map { item in
+                        let targets = item.targets(for: phase)
+                        return "\(targets.sets)×\(targets.reps)  \(item.exercise?.name ?? "Exercise")"
+                    }.joined(separator: run.count > 1 ? "  +  " : "")
+                }.joined(separator: "\n"))
+                .font(.subheadline)
+                .foregroundStyle(Theme.tertiaryText)
+                .lineSpacing(3)
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+        .overlay {
+            if isNext {
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .stroke(Theme.accent.opacity(0.6), lineWidth: 1.5)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onEdit)
+    }
+
+    private var subtitle: String {
+        let count = routine.sortedItems.count
+        var text = "\(count) exercise\(count == 1 ? "" : "s")"
+        if let last = routine.lastUsedAt {
+            text += " · \(last.formatted(.relative(presentation: .named)))"
+        }
+        return text
+    }
+}

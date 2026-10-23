@@ -1,0 +1,83 @@
+import SwiftData
+import SwiftUI
+import UIKit
+
+enum AppTab: Hashable {
+    case train, programs, history, progress, settings
+}
+
+@Observable
+final class AppRouter {
+    var tab: AppTab = .train
+}
+
+/// App wide services. Kept outside of SwiftUI state so Live Activity intents can reach them
+/// even when the system launches the app in the background to run one.
+@MainActor
+enum AppServices {
+    static let cloudContainerID = "iCloud.dev.junges.WorkoutTracker"
+
+    /// Syncs through the user's private iCloud database. Falls back to a local store, the same file
+    /// on disk, if CloudKit cannot be set up, so the app never loses access to its data.
+    static let container: ModelContainer = {
+        let schema = Schema([Exercise.self, Phase.self, PhaseOverride.self, PhaseStep.self, Program.self, Routine.self, RoutineItem.self, Workout.self, WorkoutEntry.self, WorkoutSet.self])
+        do {
+            let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .private(cloudContainerID))
+            return try ModelContainer(for: schema, configurations: configuration)
+        } catch {
+            print("iCloud sync unavailable, using local storage only: \(error)")
+        }
+        do {
+            let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
+            return try ModelContainer(for: schema, configurations: configuration)
+        } catch {
+            fatalError("Could not create the data store: \(error)")
+        }
+    }()
+    static let settings = AppSettings()
+    static let restTimer = RestTimer()
+    static let session = WorkoutSession(container: container, settings: settings, restTimer: restTimer)
+}
+
+@main
+struct WorkoutTrackerApp: App {
+    @State private var router = AppRouter()
+
+    init() {
+        let context = AppServices.container.mainContext
+        SeedData.seedIfNeeded(context)
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-demo") {
+            SeedData.seedDemoHistory(context)
+        }
+        #endif
+        DataMaintenance.run(context)
+        DataMaintenance.removeAbandonedRoutines(context)
+        DataMaintenance.stampUpdates(on: context)
+        DataMaintenance.runAfterCloudImports(on: context)
+        LiveActivityBridge.handler = { action in
+            AppServices.session.handle(action)
+        }
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(AppServices.settings)
+                .environment(AppServices.restTimer)
+                .environment(AppServices.session)
+                .environment(router)
+                .preferredColorScheme(.dark)
+                .tint(Theme.accent)
+                .task { AppServices.session.refreshLiveActivity() }
+        }
+        .modelContainer(AppServices.container)
+    }
+}
+
+/// Side by side wheel pickers otherwise share an oversized touch area.
+extension UIPickerView {
+    open override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: super.intrinsicContentSize.height)
+    }
+}
