@@ -17,6 +17,11 @@ struct ActiveWorkoutView: View {
     @State private var showingRename = false
     @State private var draftName = ""
     @State private var progressExercise: Exercise?
+    /// True while the exercise pane sits beside the sets, as on the open inner display of iPhone
+    /// Duo. The chips above the sets repeat the pane, so they hide meanwhile.
+    @State private var paneFitsBeside = false
+
+    @Environment(\.horizontalSizeClass) private var widthClass
 
     private var entries: [WorkoutEntry] { workout.sortedEntries }
 
@@ -30,47 +35,7 @@ struct ActiveWorkoutView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 20) {
-                header
-
-                if entries.isEmpty {
-                    emptyState
-                } else {
-                    exerciseChips
-                    if let entry = selectedEntry {
-                        EntryCard(
-                            entry: entry,
-                            workout: workout,
-                            group: SetGroups.group(containing: entry, in: entries),
-                            canMoveUp: entry.order != entries.first?.order,
-                            canMoveDown: entry.order != entries.last?.order,
-                            canPairWithNext: entry !== entries.last && !SetGroups.isPairedWithNext(entry, in: entries),
-                            onEdit: { editingSet = $0 },
-                            onShowProgress: { progressExercise = entry.exercise },
-                            onMove: { move(entry, by: $0) },
-                            onPairWithNext: { SetGroups.pairWithNext(entry, in: entries) },
-                            onUngroup: { SetGroups.removeFromGroup(entry, in: entries) },
-                            onRemove: { remove(entry) }
-                        )
-                        primaryAction(for: entry)
-                    }
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 24)
-            .animation(.snappy, value: selectedEntry?.uuid)
-        }
-        .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .bottom) {
-            if restTimer.isRunning {
-                RestTimerBar()
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 8)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        .animation(.snappy, value: restTimer.isRunning)
+        arrangedContent
         .toolbar(.hidden, for: .navigationBar)
         .sensoryFeedback(.success, trigger: restTimer.completions)
         .task { if settings.autoStartRest { RestTimer.requestPermission() } }
@@ -115,6 +80,79 @@ struct ActiveWorkoutView: View {
             }
             Button("Cancel", role: .cancel) {}
         }
+    }
+
+    /// The sets, with the exercise list beside them when there is room. On iPhone Duo the
+    /// arrangement puts one on each side of the fold when the phone is partly folded. Closed, or
+    /// taller than wide, it shows only the sets, and the chips switch exercises.
+    @ViewBuilder
+    private var arrangedContent: some View {
+        if #available(iOS 27.1, *) {
+            ArrangementView {
+                setsColumn
+            } secondary: {
+                ExercisePane(
+                    entries: entries,
+                    selectedID: selectedEntry?.uuid,
+                    onSelect: { selectedID = $0.uuid },
+                    onAdd: { showingPicker = true }
+                )
+                .splitArrangementLayoutRatio(minHorizontal: 0.3, idealHorizontal: 0.36, maxHorizontal: 0.42)
+            }
+            .arrangementViewStyle(.split.axes(.horizontal))
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+                // Apple's split rule: side by side when wider than tall at regular width.
+                paneFitsBeside = widthClass == .regular && size.width > size.height
+            }
+        } else {
+            setsColumn
+        }
+    }
+
+    private var setsColumn: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                header
+
+                if entries.isEmpty {
+                    emptyState
+                } else {
+                    if !paneFitsBeside {
+                        exerciseChips
+                    }
+                    if let entry = selectedEntry {
+                        EntryCard(
+                            entry: entry,
+                            workout: workout,
+                            group: SetGroups.group(containing: entry, in: entries),
+                            canMoveUp: entry.order != entries.first?.order,
+                            canMoveDown: entry.order != entries.last?.order,
+                            canPairWithNext: entry !== entries.last && !SetGroups.isPairedWithNext(entry, in: entries),
+                            onEdit: { editingSet = $0 },
+                            onShowProgress: { progressExercise = entry.exercise },
+                            onMove: { move(entry, by: $0) },
+                            onPairWithNext: { SetGroups.pairWithNext(entry, in: entries) },
+                            onUngroup: { SetGroups.removeFromGroup(entry, in: entries) },
+                            onRemove: { remove(entry) }
+                        )
+                        primaryAction(for: entry)
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+            .animation(.snappy, value: selectedEntry?.uuid)
+        }
+        .scrollIndicators(.hidden)
+        .safeAreaInset(edge: .bottom) {
+            if restTimer.isRunning {
+                RestTimerBar()
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 8)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy, value: restTimer.isRunning)
     }
 
     // MARK: Sections
@@ -362,6 +400,97 @@ struct ActiveWorkoutView: View {
     }
 }
 
+/// Every exercise of the workout with its sets, beside the sets on a wide display. Tapping one
+/// opens it, as the chips do on a narrow one.
+private struct ExercisePane: View {
+    let entries: [WorkoutEntry]
+    let selectedID: UUID?
+    let onSelect: (WorkoutEntry) -> Void
+    let onAdd: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Exercises")
+                    .font(.title.weight(.semibold))
+                    .frame(height: 52)
+                    .padding(.top, 8)
+
+                ForEach(SetGroups.runs(entries), id: \.first?.uuid) { run in
+                    VStack(alignment: .leading, spacing: 4) {
+                        if run.count > 1 {
+                            Label(SetGroups.name(forCount: run.count), systemImage: "link")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                                .padding(.horizontal, 12)
+                                .padding(.top, 8)
+                        }
+                        ForEach(run) { entry in
+                            row(for: entry)
+                        }
+                    }
+                    .padding(4)
+                    .card(radius: 24)
+                }
+
+                Button(action: onAdd) {
+                    Label("Add exercise", systemImage: "plus")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.accentMuted)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private func row(for entry: WorkoutEntry) -> some View {
+        let sets = entry.sortedSets
+        let done = entry.doneSets.count
+        let isSelected = entry.uuid == selectedID
+        return Button {
+            onSelect(entry)
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(entry.exercise?.name ?? "Exercise")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(isSelected ? .white : Color(white: 0.8))
+                        .lineLimit(2)
+                    HStack(spacing: 4) {
+                        ForEach(sets) { set in
+                            Capsule()
+                                .fill(set.isDone ? Theme.accent : Color.white.opacity(0.22))
+                                .frame(width: 16, height: 5)
+                        }
+                    }
+                }
+                Spacer(minLength: 8)
+                if !sets.isEmpty && done == sets.count {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Theme.accent)
+                } else {
+                    Text("\(done)/\(sets.count)")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(Theme.tertiaryText)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(isSelected ? Theme.raised : .clear, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue("\(done) of \(sets.count) sets done")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
 private struct TrailingIconLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 8) {
@@ -444,6 +573,7 @@ private struct EntryCard: View {
                         .frame(width: 36, height: 36)
                         .background(Theme.raised, in: Circle())
                 }
+                .accessibilityLabel("Exercise actions")
             }
             .padding(.bottom, 8)
 
