@@ -1,10 +1,13 @@
+#if os(iOS)
 import ActivityKit
+#endif
 import Foundation
 import Observation
 import SwiftData
 
 /// Owns the flow of the active workout: which set comes next, logging sets and the rest that follows,
-/// and keeping the Live Activity in sync. Used by the workout screen and by Live Activity buttons.
+/// and on iPhone keeping the Live Activity in sync. Used by the workout screens on iPhone and Apple
+/// Watch and by Live Activity buttons.
 @MainActor
 @Observable
 final class WorkoutSession {
@@ -16,14 +19,18 @@ final class WorkoutSession {
     /// identifier does not change when a newly added exercise is saved for the first time.
     var selectedEntryID: UUID?
 
+    #if os(iOS)
     @ObservationIgnored private var activity: Activity<WorkoutActivityAttributes>?
     @ObservationIgnored private var lastState: WorkoutActivityAttributes.ContentState?
+    #endif
 
     init(container: ModelContainer, settings: AppSettings, restTimer: RestTimer) {
         self.container = container
         self.settings = settings
         self.restTimer = restTimer
+        #if os(iOS)
         activity = Activity<WorkoutActivityAttributes>.activities.first
+        #endif
     }
 
     private var context: ModelContext { container.mainContext }
@@ -97,6 +104,22 @@ final class WorkoutSession {
         }
     }
 
+    /// Moves a set's reps by `delta`, within 0 to 100.
+    func adjustReps(of set: WorkoutSet, by delta: Int) {
+        set.reps = min(max(set.reps + delta, 0), 100)
+    }
+
+    /// Moves a set's weight by whole weight steps in the display unit, carrying the change to the
+    /// later sets that still had the old weight.
+    func adjustWeight(of set: WorkoutSet, bySteps steps: Int) {
+        let step = settings.weightStep
+        let current = (settings.display(set.weightKg) / step).rounded() * step
+        let target = min(max(current + Double(steps) * step, 0), settings.unit.maxWeight)
+        let newWeight = settings.kilograms(fromDisplay: target)
+        carryForward(from: set, oldWeight: set.weightKg, newWeight: newWeight)
+        set.weightKg = newWeight
+    }
+
     /// Applies a weight change to the following unlogged sets that still had the old weight.
     private func carryForward(from set: WorkoutSet, oldWeight: Double, newWeight: Double) {
         guard let entry = set.entry else { return }
@@ -105,6 +128,7 @@ final class WorkoutSession {
         }
     }
 
+    #if os(iOS)
     // MARK: Live Activity actions
 
     func handle(_ action: WorkoutLiveAction) {
@@ -121,18 +145,9 @@ final class WorkoutSession {
                 log(set, weightKg: set.weightKg, reps: set.reps)
             }
         case .adjustReps(let delta):
-            if let set {
-                set.reps = min(max(set.reps + delta, 0), 100)
-            }
+            if let set { adjustReps(of: set, by: delta) }
         case .adjustWeight(let steps):
-            if let set {
-                let step = settings.weightStep
-                let current = (settings.display(set.weightKg) / step).rounded() * step
-                let target = min(max(current + Double(steps) * step, 0), settings.unit.maxWeight)
-                let newWeight = settings.kilograms(fromDisplay: target)
-                carryForward(from: set, oldWeight: set.weightKg, newWeight: newWeight)
-                set.weightKg = newWeight
-            }
+            if let set { adjustWeight(of: set, bySteps: steps) }
         case .skipRest:
             restTimer.skip()
         }
@@ -211,4 +226,5 @@ final class WorkoutSession {
         activity = nil
         lastState = nil
     }
+    #endif
 }
