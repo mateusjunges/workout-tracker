@@ -99,6 +99,27 @@ App Store Connect slot APP_IPHONE_DUO, in `appstore/screenshots-duo`, in this or
 
 02-train.png was recaptured on Nov 5, 2026 for the program card that splits across the fold. The other five date from Oct 24, 2026 and still match the app's layouts.
 
+## Apple Watch screenshots
+
+Version 1.1. App Store Connect slot APP_WATCH_ULTRA, in `appstore/screenshots-watch`, 422 x 514 from the Apple Watch Ultra 3 simulator:
+
+1. 01-set.png: the next set, weight on the Digital Crown
+2. 02-rest.png: the rest countdown
+3. 03-controls.png: time, heart rate and energy, finish
+4. 04-exercises.png: the workout's exercises
+5. 05-start.png: the program's days
+
+## Version 1.1
+
+What's new: Track Your Workouts is now on Apple Watch. Start a day from your wrist, set the weight with the Digital Crown, log sets with a tap and feel the rest timer when it is time for the next one. Workouts are saved to Apple Health with your heart rate and calories, and sync with your iPhone through iCloud.
+
+Description, a new section after LOG FROM THE LOCK SCREEN:
+
+ON YOUR WRIST
+The Apple Watch app runs your workout from your wrist: weight on the Digital Crown, reps on two buttons, rest that taps you when it is over, and heart rate and calories saved to Apple Health.
+
+Before submitting 1.1, publish the updated `privacy-policy.md` and `support.md` to their gists, and add HealthKit to the App Review notes.
+
 ## Header and search results
 
 In `appstore/creative`, with key content kept inside the safe areas of Apple's templates:

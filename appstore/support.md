@@ -10,4 +10,6 @@ For questions, bug reports or feature requests, email mateus@junges.dev.
 
 **How do I change the sets and reps of a phase?** Open Settings, then Phases. Individual exercises can override the phase from the program's day editor.
 
+**How do I use the Apple Watch app?** Install Track Your Workouts on your iPhone; the watch app installs with it. Your program and days arrive on the watch through iCloud. Start a day on the watch, turn the Digital Crown to set the weight, tap the check to log the set, and the rest timer taps your wrist when it is time for the next one. Workouts logged on the watch show up on your iPhone.
+
 **Privacy.** The app does not collect any data. Read the privacy policy at https://gist.github.com/mateusjunges/ae2b5ecc48cb9a5f91d4f674dbd47e3b.
