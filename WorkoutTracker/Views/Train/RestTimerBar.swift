@@ -8,7 +8,7 @@ struct RestTimerBar: View {
             let remaining = max(timer.endDate?.timeIntervalSince(context.date) ?? 0, 0)
             let progress = timer.total > 0 ? remaining / timer.total : 0
 
-            HStack(spacing: 14) {
+            HStack(spacing: 10) {
                 ZStack {
                     Circle().stroke(Theme.raised, lineWidth: 4)
                     Circle()
@@ -25,6 +25,9 @@ struct RestTimerBar: View {
                     Text(Duration.seconds(remaining.rounded(.up)).formatted(.time(pattern: .minuteSecond)))
                         .font(.title2.weight(.semibold))
                         .monospacedDigit()
+                        // Never wraps, even on a narrow display such as the outer one of iPhone Duo.
+                        .lineLimit(1)
+                        .fixedSize()
                 }
 
                 Spacer()
