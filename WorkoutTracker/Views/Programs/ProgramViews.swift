@@ -118,21 +118,47 @@ struct ProgramFormSheet: View {
 
 // MARK: - All programs
 
-/// The Programs tab: every program, current and past, each with its own page.
+/// The Programs tab: every program, current and past, each with its own page. On a wide display,
+/// as on the open inner display of iPhone Duo, the list and the open program sit side by side.
 struct ProgramsTab: View {
     @Query(filter: #Predicate<Program> { $0.endedAt == nil }) private var activePrograms: [Program]
+    @Query private var programs: [Program]
     @State private var creating = false
+    /// The open program, kept above the split view so folding and unfolding keep it.
+    @SceneStorage("programs.selection") private var selectionID: String?
+    @State private var columnVisibility = NavigationSplitViewVisibility.all
+    /// Days and workouts opened from the program, inside the detail column.
+    @State private var detailPath = NavigationPath()
+
+    private var selection: Binding<UUID?> { Binding(storage: $selectionID) }
+
+    private var selectedProgram: Program? {
+        guard let id = selection.wrappedValue else { return nil }
+        return programs.first { $0.uuid == id }
+    }
 
     var body: some View {
-        NavigationStack {
-            ProgramListView()
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            ProgramListView(selection: selection)
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
                         Button("New program", systemImage: "plus") { creating = true }
                     }
                 }
-                .navigationDestination(for: Program.self) { program in
-                    ProgramDetailView(program: program)
+        } detail: {
+            NavigationStack(path: $detailPath) {
+                Group {
+                    if let program = selectedProgram {
+                        ProgramDetailView(program: program)
+                    } else {
+                        ContentUnavailableView(
+                            "No program selected",
+                            systemImage: "square.stack.3d.up",
+                            description: Text("Pick a program to see its days and how it went.")
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Theme.background)
+                    }
                 }
                 .navigationDestination(for: Routine.self) { routine in
                     RoutineEditorView(routine: routine)
@@ -140,6 +166,13 @@ struct ProgramsTab: View {
                 .navigationDestination(for: Workout.self) { workout in
                     WorkoutDetailView(workout: workout)
                 }
+            }
+        }
+        .listDetailColumns($columnVisibility, hasSelection: selectedProgram != nil)
+        .onChange(of: selectionID) { detailPath = NavigationPath() }
+        .onChange(of: programs.count) {
+            // The open program was deleted: go back to the list.
+            if selection.wrappedValue != nil, selectedProgram == nil { selectionID = nil }
         }
         .sheet(isPresented: $creating) {
             NextProgramSheet(current: activePrograms.first)
@@ -148,6 +181,8 @@ struct ProgramsTab: View {
 }
 
 struct ProgramListView: View {
+    @Binding var selection: UUID?
+
     @Query(sort: \Program.startedAt, order: .reverse) private var programs: [Program]
     @Environment(\.modelContext) private var context
     @State private var pendingDelete: Program?
@@ -156,7 +191,7 @@ struct ProgramListView: View {
         let current = programs.filter(\.isActive)
         let past = programs.filter { !$0.isActive }
 
-        List {
+        List(selection: $selection) {
             if !current.isEmpty {
                 Section("Current") {
                     ForEach(current) { row(for: $0) }
@@ -184,7 +219,7 @@ struct ProgramListView: View {
     }
 
     private func row(for program: Program) -> some View {
-        NavigationLink(value: program) {
+        NavigationLink(value: program.uuid) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(program.name)
                     .font(.headline)
@@ -206,7 +241,7 @@ struct ProgramListView: View {
             }
             .padding(.vertical, 4)
         }
-        .listRowBackground(Theme.card)
+        .listRowBackground(selection == program.uuid ? Theme.raised : Theme.card)
         .swipeActions {
             Button("Delete", role: .destructive) { pendingDelete = program }
                 .tint(.red)
@@ -332,14 +367,10 @@ struct ProgramDetailView: View {
         .background(Theme.background)
         .navigationTitle(program.name)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Button("Edit", systemImage: "pencil") { editing = true }
-                    Button("Delete program", systemImage: "trash", role: .destructive) { pendingDelete = program }
-                } label: {
-                    Image(systemName: "ellipsis")
-                }
-                .accessibilityLabel("Program actions")
+            // Symbols and titles, so the actions can join a vertical bar on iPhone Duo.
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button("Edit program", systemImage: "pencil") { editing = true }
+                Button("Delete program", systemImage: "trash", role: .destructive) { pendingDelete = program }
             }
         }
         .sheet(isPresented: $editing) {

@@ -13,6 +13,16 @@ struct HistoryView: View {
     /// Program to show, or nil for all of them.
     @State private var programID: PersistentIdentifier?
     @State private var workoutToDelete: Workout?
+    /// The open workout, kept above the split view so folding and unfolding keep it.
+    @SceneStorage("history.selection") private var selectionID: String?
+    @State private var columnVisibility = NavigationSplitViewVisibility.all
+
+    private var selection: Binding<UUID?> { Binding(storage: $selectionID) }
+
+    private var selectedWorkout: Workout? {
+        guard let id = selection.wrappedValue else { return nil }
+        return allWorkouts.first { $0.uuid == id }
+    }
 
     private var selectedProgram: Program? {
         programs.first { $0.persistentModelID == programID }
@@ -32,78 +42,95 @@ struct HistoryView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if workouts.isEmpty {
-                    ContentUnavailableView(
-                        programID == nil ? "No workouts yet" : "No workouts in this program",
-                        systemImage: "calendar",
-                        description: Text("Finished workouts show up here.")
-                    )
-                } else {
-                    List {
-                        ForEach(months, id: \.0) { month, items in
-                            Section {
-                                ForEach(items) { workout in
-                                    NavigationLink(value: workout) {
-                                        WorkoutRow(workout: workout)
-                                    }
-                                    .listRowBackground(Theme.card)
-                                    // Not a full swipe: deleting asks for confirmation first.
-                                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                        Button("Delete", systemImage: "trash") { workoutToDelete = workout }
-                                            .tint(.red)
-                                    }
-                                }
-                            } header: {
-                                HStack {
-                                    Text(month.formatted(.dateTime.month(.wide).year()))
-                                    Spacer()
-                                    Text("\(items.count) workout\(items.count == 1 ? "" : "s")")
-                                }
-                            }
-                        }
-                    }
-                    .scrollContentBackground(.hidden)
-                }
-            }
-            .background(Theme.background)
-            .navigationTitle(selectedProgram?.name ?? "History")
-            .toolbar {
-                if programs.count > 1 {
-                    ToolbarItem(placement: .primaryAction) {
-                        Menu {
-                            Picker("Program", selection: $programID) {
-                                Text("All programs").tag(PersistentIdentifier?.none)
-                                ForEach(programs) { program in
-                                    Text(program.name).tag(Optional(program.persistentModelID))
-                                }
-                            }
-                        } label: {
-                            Image(systemName: programID == nil ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
-                        }
-                        .accessibilityLabel("Filter by program")
-                    }
-                }
-            }
-            .navigationDestination(for: Workout.self) { workout in
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            workoutList
+        } detail: {
+            if let workout = selectedWorkout {
                 WorkoutDetailView(workout: workout)
+            } else {
+                ContentUnavailableView(
+                    "No workout selected",
+                    systemImage: "calendar",
+                    description: Text("Pick a workout to see its sets.")
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Theme.background)
             }
-            .confirmationDialog(
-                "Delete \(workoutToDelete?.name ?? "workout")?",
-                isPresented: Binding(get: { workoutToDelete != nil }, set: { if !$0 { workoutToDelete = nil } }),
-                titleVisibility: .visible
-            ) {
-                Button("Delete workout", role: .destructive) {
-                    if let workoutToDelete {
-                        context.delete(workoutToDelete)
-                        try? context.save()
+        }
+        .listDetailColumns($columnVisibility, hasSelection: selectedWorkout != nil)
+        .onChange(of: allWorkouts.count) {
+            // The open workout was deleted: go back to the list.
+            if selection.wrappedValue != nil, selectedWorkout == nil { selectionID = nil }
+        }
+    }
+
+    private var workoutList: some View {
+        Group {
+            if workouts.isEmpty {
+                ContentUnavailableView(
+                    programID == nil ? "No workouts yet" : "No workouts in this program",
+                    systemImage: "calendar",
+                    description: Text("Finished workouts show up here.")
+                )
+            } else {
+                List(selection: selection) {
+                    ForEach(months, id: \.0) { month, items in
+                        Section {
+                            ForEach(items) { workout in
+                                NavigationLink(value: workout.uuid) {
+                                    WorkoutRow(workout: workout)
+                                }
+                                .listRowBackground(selection.wrappedValue == workout.uuid ? Theme.raised : Theme.card)
+                                // Not a full swipe: deleting asks for confirmation first.
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button("Delete", systemImage: "trash") { workoutToDelete = workout }
+                                        .tint(.red)
+                                }
+                            }
+                        } header: {
+                            HStack {
+                                Text(month.formatted(.dateTime.month(.wide).year()))
+                                Spacer()
+                                Text("\(items.count) workout\(items.count == 1 ? "" : "s")")
+                            }
+                        }
                     }
                 }
-            } message: {
-                if let workout = workoutToDelete {
-                    Text("\(workout.startedAt.formatted(date: .abbreviated, time: .omitted)), \(counted(workout.doneSets.count, "set")). This cannot be undone.")
+                .scrollContentBackground(.hidden)
+            }
+        }
+        .background(Theme.background)
+        .navigationTitle(selectedProgram?.name ?? "History")
+        .toolbar {
+            if programs.count > 1 {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Picker("Program", selection: $programID) {
+                            Text("All programs").tag(PersistentIdentifier?.none)
+                            ForEach(programs) { program in
+                                Text(program.name).tag(Optional(program.persistentModelID))
+                            }
+                        }
+                    } label: {
+                        Label("Filter by program", systemImage: programID == nil ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
+                    }
                 }
+            }
+        }
+        .confirmationDialog(
+            "Delete \(workoutToDelete?.name ?? "workout")?",
+            isPresented: Binding(get: { workoutToDelete != nil }, set: { if !$0 { workoutToDelete = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Delete workout", role: .destructive) {
+                if let workoutToDelete {
+                    context.delete(workoutToDelete)
+                    try? context.save()
+                }
+            }
+        } message: {
+            if let workout = workoutToDelete {
+                Text("\(workout.startedAt.formatted(date: .abbreviated, time: .omitted)), \(counted(workout.doneSets.count, "set")). This cannot be undone.")
             }
         }
     }
@@ -192,13 +219,10 @@ struct WorkoutDetailView: View {
         .background(Theme.background)
         .navigationTitle(workout.name)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Button("Repeat workout", systemImage: "arrow.clockwise") { repeatWorkout() }
-                    Button("Delete workout", systemImage: "trash", role: .destructive) { showingDelete = true }
-                } label: {
-                    Image(systemName: "ellipsis")
-                }
+            // Symbols and titles, so the actions can join a vertical bar on iPhone Duo.
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button("Repeat workout", systemImage: "arrow.clockwise") { repeatWorkout() }
+                Button("Delete workout", systemImage: "trash", role: .destructive) { showingDelete = true }
             }
         }
         .sheet(item: $editingSet) { set in

@@ -9,6 +9,16 @@ struct ProgressOverviewView: View {
 
     @Environment(AppSettings.self) private var settings
     @State private var search = ""
+    /// The open exercise, kept above the split view so folding and unfolding keep it.
+    @SceneStorage("progress.selection") private var selectionID: String?
+    @State private var columnVisibility = NavigationSplitViewVisibility.all
+
+    private var selection: Binding<UUID?> { Binding(storage: $selectionID) }
+
+    private var selectedExercise: Exercise? {
+        guard let id = selection.wrappedValue else { return nil }
+        return exercises.first { $0.uuid == id }
+    }
 
     private struct Row: Identifiable {
         let exercise: Exercise
@@ -43,36 +53,50 @@ struct ProgressOverviewView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    weeklyCard
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                }
-
-                Section("Exercises") {
-                    if rows.isEmpty {
-                        Text(search.isEmpty ? "Log a workout to start tracking progress." : "No matching exercises.")
-                            .foregroundStyle(Theme.secondaryText)
-                            .listRowBackground(Theme.card)
-                    }
-                    ForEach(rows) { row in
-                        NavigationLink(value: row.exercise) {
-                            ExerciseProgressRow(exercise: row.exercise, sessions: row.sessions)
-                        }
-                        .listRowBackground(Theme.card)
-                    }
-                }
-            }
-            .scrollContentBackground(.hidden)
-            .background(Theme.background)
-            .navigationTitle("Progress")
-            .searchable(text: $search, prompt: "Search exercises")
-            .navigationDestination(for: Exercise.self) { exercise in
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            exerciseList
+        } detail: {
+            if let exercise = selectedExercise {
                 ExerciseProgressView(exercise: exercise)
+            } else {
+                ContentUnavailableView(
+                    "No exercise selected",
+                    systemImage: "chart.line.uptrend.xyaxis",
+                    description: Text("Pick an exercise to see how it has moved.")
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Theme.background)
             }
         }
+        .listDetailColumns($columnVisibility, hasSelection: selectedExercise != nil)
+    }
+
+    private var exerciseList: some View {
+        List(selection: selection) {
+            Section {
+                weeklyCard
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+
+            Section("Exercises") {
+                if rows.isEmpty {
+                    Text(search.isEmpty ? "Log a workout to start tracking progress." : "No matching exercises.")
+                        .foregroundStyle(Theme.secondaryText)
+                        .listRowBackground(Theme.card)
+                }
+                ForEach(rows) { row in
+                    NavigationLink(value: row.exercise.uuid) {
+                        ExerciseProgressRow(exercise: row.exercise, sessions: row.sessions)
+                    }
+                    .listRowBackground(selection.wrappedValue == row.exercise.uuid ? Theme.raised : Theme.card)
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
+        .navigationTitle("Progress")
+        .searchable(text: $search, prompt: "Search exercises")
     }
 
     private var weeklyCard: some View {
