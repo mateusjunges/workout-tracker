@@ -132,12 +132,7 @@ struct RoutineEditorView: View {
                 }
             }
             ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Button("Delete day", systemImage: "trash", role: .destructive) { confirmingDelete = true }
-                } label: {
-                    Image(systemName: "ellipsis")
-                }
-                .accessibilityLabel("Day actions")
+                Button("Delete day", systemImage: "trash", role: .destructive) { confirmingDelete = true }
             }
         }
         .confirmationDialog("Delete \(routine.displayName)?", isPresented: $confirmingDelete, titleVisibility: .visible) {

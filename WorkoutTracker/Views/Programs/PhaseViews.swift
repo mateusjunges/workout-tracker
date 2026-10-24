@@ -60,13 +60,9 @@ struct PhasePickerSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
                 }
-                ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        Button("Edit plan", systemImage: "list.number") { editingPlan = true }
-                        Button("New phase", systemImage: "plus") { creating = true }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                    }
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Button("Edit plan", systemImage: "list.number") { editingPlan = true }
+                    Button("New phase", systemImage: "plus") { creating = true }
                 }
             }
             .sheet(item: $editing) { phase in
