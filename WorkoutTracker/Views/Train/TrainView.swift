@@ -48,8 +48,8 @@ struct StartWorkoutView: View {
     private var program: Program? { activePrograms.first }
 
     var body: some View {
-        List {
-            Group {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
                         .font(.subheadline.weight(.medium))
@@ -68,20 +68,16 @@ struct StartWorkoutView: View {
                         onSwitchPhase: { switchingPhase = program },
                         onNextProgram: { showingNextProgram = true }
                     )
+                    routines(of: program)
                 } else {
                     noProgramCard
                 }
-
             }
-            .cardRow(top: 12, bottom: 12)
-
-            if let program {
-                routines(of: program)
-            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 32)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .contentMargins(.bottom, 32, for: .scrollContent)
+        .scrollIndicators(.hidden)
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showingNextProgram) {
             NextProgramSheet(current: program)
@@ -95,8 +91,26 @@ struct StartWorkoutView: View {
     }
 
     /// The program's days, ready to start. Days are created and organized on the program page.
-    @ViewBuilder
     private func routines(of program: Program) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            daysHeader(for: program)
+
+            if program.sortedRoutines.isEmpty {
+                emptyDays(for: program)
+            }
+
+            let next = program.nextRoutine
+            AdaptiveColumns(items: program.sortedRoutines.enumerated().map(NumberedRoutine.init)) { day in
+                RoutineCard(routine: day.routine, day: day.number, phase: program.currentPhase, isNext: day.routine === next) {
+                    WorkoutBuilder.start(routine: day.routine, in: context)
+                } onEdit: {
+                    path.append(day.routine)
+                }
+            }
+        }
+    }
+
+    private func daysHeader(for program: Program) -> some View {
         HStack {
             Text("Days")
                 .font(.title2.bold())
@@ -112,37 +126,24 @@ struct StartWorkoutView: View {
             }
             .buttonStyle(.plain)
         }
-        .cardRow(top: 12, bottom: 4)
+    }
 
-        if program.sortedRoutines.isEmpty {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("This program has no days yet. Add one for each workout of your split on the program page.")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.secondaryText)
-                Button("Open program") { path.append(program) }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.black)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(Theme.accent, in: Capsule())
-                    .buttonStyle(.plain)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(20)
-            .card()
-            .cardRow(top: 12, bottom: 12)
+    private func emptyDays(for program: Program) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("This program has no days yet. Add one for each workout of your split on the program page.")
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondaryText)
+            Button("Open program") { path.append(program) }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.black)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(Theme.accent, in: Capsule())
+                .buttonStyle(.plain)
         }
-
-        let routines = program.sortedRoutines
-        let next = program.nextRoutine
-        ForEach(Array(routines.enumerated()), id: \.element.persistentModelID) { index, routine in
-            RoutineCard(routine: routine, day: index + 1, phase: program.currentPhase, isNext: routine === next) {
-                WorkoutBuilder.start(routine: routine, in: context)
-            } onEdit: {
-                path.append(routine)
-            }
-            .cardRow(top: 12, bottom: 12)
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(20)
+        .card()
     }
 
     private var noProgramCard: some View {
@@ -196,6 +197,7 @@ private struct ProgramCard: View {
                         .frame(width: 36, height: 36)
                         .background(Theme.raised, in: Circle())
                 }
+                .accessibilityLabel("Program actions")
             }
 
             ProgressView(value: min(Double(week) / Double(planned), 1))
@@ -287,6 +289,18 @@ private struct ProgramCard: View {
     }
 }
 
+/// A day of the program with its position in the split, for the day cards.
+private struct NumberedRoutine: Identifiable {
+    let number: Int
+    let routine: Routine
+    var id: PersistentIdentifier { routine.persistentModelID }
+
+    init(_ element: (offset: Int, element: Routine)) {
+        number = element.offset + 1
+        routine = element.element
+    }
+}
+
 private struct RoutineCard: View {
     let routine: Routine
     let day: Int
@@ -338,7 +352,7 @@ private struct RoutineCard: View {
             }
         }
         .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .card()
         .overlay {
             if isNext {
