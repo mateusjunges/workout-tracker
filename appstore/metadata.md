@@ -86,6 +86,17 @@ Privacy policy URL: https://gist.github.com/mateusjunges/ae2b5ecc48cb9a5f91d4f67
 
 Contact email: mateus@junges.dev
 
+## iPhone Duo screenshots
+
+App Store Connect slot APP_IPHONE_DUO, in `appstore/screenshots-duo`, in this order. The first five show the open inner display held wide (2853 x 2007), the last the closed outer display (1398 x 2034):
+
+1. 01-workout.png: Sets on one side, plan on the other
+2. 02-train.png: Your whole split at a glance
+3. 03-progress.png: Watch every lift grow
+4. 04-history.png: Every session, one tap away
+5. 05-programs.png: New exercises, same days
+6. 06-closed.png: Just as quick with it closed
+
 ## Header and search results
 
 In `appstore/creative`, with key content kept inside the safe areas of Apple's templates:
