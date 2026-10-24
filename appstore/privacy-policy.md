@@ -8,6 +8,8 @@ Your workouts, programs and settings are stored on your iPhone. If you are signe
 
 Backups you export are files you choose where to save; the app does not upload them anywhere.
 
+On Apple Watch, with your permission, the app uses Apple Health to run a strength training workout while you train. It reads your heart rate and active energy during the workout to show them on the watch, and saves the finished workout to Health. That data stays in Health on your devices: the app does not store it in iCloud and never sends it anywhere.
+
 The app asks for permission to send notifications, used only to tell you when a rest period is over. It also shows a Live Activity on your lock screen while a workout is in progress.
 
 If this policy changes, the updated version will be published at this address.
