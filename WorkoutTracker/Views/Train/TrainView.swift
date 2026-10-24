@@ -72,13 +72,6 @@ struct StartWorkoutView: View {
                     noProgramCard
                 }
 
-                Button {
-                    WorkoutBuilder.startEmpty(in: context)
-                } label: {
-                    Label("Start empty workout", systemImage: "plus")
-                }
-                .buttonStyle(PrimaryButtonStyle())
-
             }
             .cardRow(top: 12, bottom: 12)
 

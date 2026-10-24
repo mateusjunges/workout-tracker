@@ -5,16 +5,6 @@ import SwiftData
 @MainActor
 enum WorkoutBuilder {
     @discardableResult
-    static func startEmpty(in context: ModelContext) -> Workout {
-        let workout = Workout(name: defaultName())
-        context.insert(workout)
-        let program = Program.active(in: context)
-        workout.program = program
-        setPhase(program?.currentPhase, on: workout)
-        return workout
-    }
-
-    @discardableResult
     static func start(routine: Routine, in context: ModelContext, settings: AppSettings? = nil) -> Workout {
         let workout = Workout(name: routine.name)
         context.insert(workout)
@@ -130,15 +120,5 @@ enum WorkoutBuilder {
         SetGroups.normalize(remaining)
         workout.finishedAt = .now
         try? context.save()
-    }
-
-    static func defaultName(for date: Date = .now) -> String {
-        let hour = Calendar.current.component(.hour, from: date)
-        switch hour {
-        case 5..<12: return "Morning workout"
-        case 12..<17: return "Afternoon workout"
-        case 17..<22: return "Evening workout"
-        default: return "Night workout"
-        }
     }
 }
