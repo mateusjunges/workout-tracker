@@ -53,6 +53,11 @@
 			path = WorkoutTracker;
 			sourceTree = "<group>";
 		};
+		A1000000000000000000AB01 /* Core */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Core;
+			sourceTree = "<group>";
+		};
 		A1000000000000000000AA16 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Shared;
@@ -99,6 +104,7 @@
 			isa = PBXGroup;
 			children = (
 				A1000000000000000000AA02 /* WorkoutTracker */,
+				A1000000000000000000AB01 /* Core */,
 				A1000000000000000000AA16 /* Shared */,
 				A1000000000000000000AA17 /* WorkoutWidgets */,
 				A1000000000000000000AA32 /* WorkoutTrackerTests */,
@@ -135,6 +141,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				A1000000000000000000AA02 /* WorkoutTracker */,
+				A1000000000000000000AB01 /* Core */,
 				A1000000000000000000AA16 /* Shared */,
 			);
 			name = WorkoutTracker;
