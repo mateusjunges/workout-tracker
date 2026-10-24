@@ -101,13 +101,13 @@ App Store Connect slot APP_IPHONE_DUO, in `appstore/screenshots-duo`, in this or
 
 ## Apple Watch screenshots
 
-Version 1.1. App Store Connect slot APP_WATCH_ULTRA, in `appstore/screenshots-watch`, 422 x 514 from the Apple Watch Ultra 3 simulator:
+Version 1.1. App Store Connect slot APP_WATCH_ULTRA, in `appstore/screenshots-watch`, 422 x 514, each a headline over a capture from the Apple Watch Ultra 3 simulator:
 
-1. 01-set.png: the next set, weight on the Digital Crown
-2. 02-rest.png: the rest countdown
-3. 03-controls.png: time, heart rate and energy, finish
-4. 04-exercises.png: the workout's exercises
-5. 05-start.png: the program's days
+1. 01-set.png: Weight on the Crown
+2. 02-rest.png: Rest that taps your wrist
+3. 03-controls.png: Heart rate, saved to Health
+4. 04-exercises.png: Every exercise, one swipe away
+5. 05-start.png: Start a day from your wrist
 
 ## Version 1.1
 
