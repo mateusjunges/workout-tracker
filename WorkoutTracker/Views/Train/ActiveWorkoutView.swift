@@ -365,19 +365,13 @@ struct ActiveWorkoutView: View {
     }
 
     private func finish() {
-        restTimer.skip()
         WorkoutBuilder.finish(workout, in: context)
-        session.selectedEntryID = nil
-        session.refreshLiveActivity()
         onFinish()
     }
 
     private func discard() {
-        restTimer.skip()
         context.delete(workout)
         try? context.save()
-        session.selectedEntryID = nil
-        session.refreshLiveActivity()
     }
 
     private var finishTitle: String {

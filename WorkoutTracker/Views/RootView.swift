@@ -1,7 +1,12 @@
+import SwiftData
 import SwiftUI
 
 struct RootView: View {
+    @Query(filter: #Predicate<Workout> { $0.finishedAt == nil }, sort: \Workout.startedAt)
+    private var activeWorkouts: [Workout]
+
     @Environment(AppRouter.self) private var router
+    @Environment(WorkoutSession.self) private var session
 
     var body: some View {
         @Bindable var router = router
@@ -21,6 +26,13 @@ struct RootView: View {
             }
             Tab("Settings", systemImage: "gearshape.fill", value: AppTab.settings) {
                 SettingsView()
+            }
+        }
+        // Here rather than on the Train tab, which is not always on screen when the workout ends on
+        // Apple Watch.
+        .onChange(of: activeWorkouts.first?.uuid) { previous, _ in
+            if let previous, !activeWorkouts.contains(where: { $0.uuid == previous }) {
+                session.workoutEnded()
             }
         }
     }
