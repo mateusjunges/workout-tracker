@@ -3,30 +3,26 @@ import SwiftUI
 extension View {
     /// Keeps a list-detail split view showing what fits. Wider than tall, as on the open inner
     /// display of iPhone Duo, both columns stay, so a partly folded phone puts one on each side of
-    /// the fold. Taller than wide, the selected item gets the whole window and the list comes back
-    /// with the sidebar button. A collapsed split view, as on the outer display, ignores this.
-    func listDetailColumns(_ visibility: Binding<NavigationSplitViewVisibility>, hasSelection: Bool) -> some View {
-        modifier(ListDetailColumns(visibility: visibility, hasSelection: hasSelection))
+    /// the fold. Taller than wide, it collapses to one stack as it does on the outer display:
+    /// shown as columns there, the list would cover the detail.
+    func listDetailColumns(_ visibility: Binding<NavigationSplitViewVisibility>) -> some View {
+        modifier(ListDetailColumns(visibility: visibility))
     }
 }
 
 private struct ListDetailColumns: ViewModifier {
     @Binding var visibility: NavigationSplitViewVisibility
-    let hasSelection: Bool
 
+    @Environment(\.horizontalSizeClass) private var widthClass
     @State private var isWide = true
 
     func body(content: Content) -> some View {
         content
+            .environment(\.horizontalSizeClass, isWide ? widthClass : .compact)
             .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { wide in
                 isWide = wide
-                update()
+                visibility = .all
             }
-            .onChange(of: hasSelection, initial: true) { update() }
-    }
-
-    private func update() {
-        visibility = isWide || !hasSelection ? .all : .detailOnly
     }
 }
 
