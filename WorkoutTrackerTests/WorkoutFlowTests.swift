@@ -104,6 +104,22 @@ struct WorkoutSessionTests {
         return (WorkoutSession(container: store.container, settings: makeSettings(), restTimer: timer), timer)
     }
 
+    @Test func aWorkoutEndingClearsItsRestAndSelection() throws {
+        let store = try TestStore()
+        let (session, timer) = makeSession(store)
+        defer { timer.skip() }
+        let workout = store.activeWorkout([store.exercise("Curl")], sets: 2)
+        session.selectedEntryID = workout.sortedEntries[0].uuid
+        timer.start(seconds: 60)
+
+        // Finished on another device: nothing here ran the finish button's code.
+        WorkoutBuilder.finish(workout, in: store.context)
+        session.workoutEnded()
+
+        #expect(!timer.isRunning)
+        #expect(session.selectedEntryID == nil)
+    }
+
     @Test func bisetSwitchesExerciseAndRestsAfterTheRound() throws {
         let store = try TestStore()
         let (session, timer) = makeSession(store)

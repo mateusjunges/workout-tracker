@@ -7,6 +7,7 @@ struct WatchRootView: View {
     private var activeWorkouts: [Workout]
 
     @Environment(\.modelContext) private var context
+    @Environment(WorkoutSession.self) private var session
     @Environment(WorkoutHealth.self) private var health
 
     var body: some View {
@@ -19,6 +20,7 @@ struct WatchRootView: View {
         }
         .onChange(of: activeWorkouts.first?.uuid) { previous, _ in
             if let previous, !activeWorkouts.contains(where: { $0.uuid == previous }) {
+                session.workoutEnded()
                 endHealthSession(of: previous)
             }
         }

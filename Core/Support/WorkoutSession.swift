@@ -44,6 +44,15 @@ final class WorkoutSession {
         return try? context.fetch(descriptor).first
     }
 
+    /// Clears what a workout leaves running once it stops being active, on this device or another.
+    func workoutEnded() {
+        restTimer.skip()
+        selectedEntryID = nil
+        #if os(iOS)
+        refreshLiveActivity()
+        #endif
+    }
+
     func selectedEntry(in workout: Workout) -> WorkoutEntry? {
         let entries = workout.sortedEntries
         return entries.first { $0.uuid == selectedEntryID } ?? entries.first

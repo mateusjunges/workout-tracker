@@ -281,8 +281,6 @@ private struct WatchControlsPage: View {
     let workout: Workout
 
     @Environment(\.modelContext) private var context
-    @Environment(WorkoutSession.self) private var session
-    @Environment(RestTimer.self) private var restTimer
     @Environment(WorkoutHealth.self) private var health
 
     @State private var confirmingFinish = false
@@ -336,15 +334,11 @@ private struct WatchControlsPage: View {
     }
 
     private func finish() {
-        restTimer.skip()
         WorkoutBuilder.finish(workout, in: context)
-        session.selectedEntryID = nil
     }
 
     private func discard() {
-        restTimer.skip()
         context.delete(workout)
         try? context.save()
-        session.selectedEntryID = nil
     }
 }
