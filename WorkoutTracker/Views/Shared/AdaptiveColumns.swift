@@ -21,7 +21,7 @@ struct AdaptiveColumns<Item: Identifiable, Cell: View>: View {
                 ForEach(pairs, id: \.first.id) { pair in
                     HStack(alignment: .top, spacing: layout.gap) {
                         cell(pair.first)
-                            .frame(maxWidth: layout.leadingWidth ?? .infinity, maxHeight: .infinity, alignment: .top)
+                            .frame(minWidth: layout.leadingWidth, maxWidth: layout.leadingWidth ?? .infinity, maxHeight: .infinity, alignment: .top)
                         Group {
                             if let second = pair.second {
                                 cell(second)
@@ -29,7 +29,7 @@ struct AdaptiveColumns<Item: Identifiable, Cell: View>: View {
                                 Color.clear
                             }
                         }
-                        .frame(maxWidth: layout.trailingWidth ?? .infinity, maxHeight: .infinity, alignment: .top)
+                        .frame(minWidth: layout.trailingWidth, maxWidth: layout.trailingWidth ?? .infinity, maxHeight: .infinity, alignment: .top)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
