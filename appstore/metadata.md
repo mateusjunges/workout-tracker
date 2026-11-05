@@ -113,6 +113,8 @@ Version 1.1. App Store Connect slot APP_WATCH_ULTRA, in `appstore/screenshots-wa
 
 What's new: Track Your Workouts is now on Apple Watch. Start a day from your wrist, set the weight with the Digital Crown, log sets with a tap and feel the rest timer when it is time for the next one. Workouts are saved to Apple Health with your heart rate and calories, and sync with your iPhone through iCloud.
 
+On iPhone Duo, controls now stay off the fold, Settings shows two panes on the wide display, and History, Progress and Programs fit properly when the phone is held tall.
+
 Description, a new section after LOG FROM THE LOCK SCREEN:
 
 ON YOUR WRIST
