@@ -129,7 +129,8 @@ private struct WatchSetPage: View {
                 isHapticFeedbackEnabled: true
             )
             .onAppear { crownValue = crownStart(for: set, usesWeight: usesWeight) }
-            .onChange(of: set.uuid) { crownValue = crownStart(for: set, usesWeight: usesWeight) }
+            // Follows the buttons and synced edits, or the next turn would undo them.
+            .onChange(of: crownStart(for: set, usesWeight: usesWeight)) { _, value in crownValue = value }
             .onChange(of: crownValue) { _, value in
                 applyCrown(value, to: set, usesWeight: usesWeight)
             }
