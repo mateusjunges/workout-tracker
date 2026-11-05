@@ -6,6 +6,9 @@ struct WatchRootView: View {
     @Query(filter: #Predicate<Workout> { $0.finishedAt == nil }, sort: \Workout.startedAt)
     private var activeWorkouts: [Workout]
 
+    @Environment(\.modelContext) private var context
+    @Environment(WorkoutHealth.self) private var health
+
     var body: some View {
         NavigationStack {
             if let workout = activeWorkouts.first {
@@ -13,6 +16,23 @@ struct WatchRootView: View {
             } else {
                 WatchStartView()
             }
+        }
+        .onChange(of: activeWorkouts.first?.uuid) { previous, _ in
+            if let previous, !activeWorkouts.contains(where: { $0.uuid == previous }) {
+                endHealthSession(of: previous)
+            }
+        }
+    }
+
+    /// Ends the Health session of a workout that stopped being active, here or on the iPhone: saved
+    /// when the workout was finished, dropped when it was deleted.
+    private func endHealthSession(of id: UUID) {
+        var descriptor = FetchDescriptor<Workout>(predicate: #Predicate { $0.uuid == id })
+        descriptor.fetchLimit = 1
+        if let finishedAt = (try? context.fetch(descriptor))?.first?.finishedAt {
+            Task { await health.finish(at: finishedAt) }
+        } else {
+            health.discard()
         }
     }
 }
