@@ -46,11 +46,15 @@ enum AppServices {
             CloudKitSchema.initialize(models: models, containerID: cloudContainerID)
         }
         #endif
-        do {
-            let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .private(cloudContainerID))
-            return try ModelContainer(for: schema, configurations: configuration)
-        } catch {
-            print("iCloud sync unavailable, using local storage only: \(error)")
+        if CloudEntitlements.include(cloudContainerID) {
+            do {
+                let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .private(cloudContainerID))
+                return try ModelContainer(for: schema, configurations: configuration)
+            } catch {
+                print("iCloud sync unavailable, using local storage only: \(error)")
+            }
+        } else {
+            print("iCloud sync unavailable, using local storage only: this build has no iCloud entitlement")
         }
         do {
             let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
