@@ -37,7 +37,7 @@ SEE YOUR PROGRESS
 Charts show estimated one rep max, weight, volume and reps over time, colored by phase. Every program gets a summary of weekly sets per muscle and how your lifts moved compared with the previous one.
 
 YOUR DATA STAYS YOURS
-No account and no tracking. Workouts are stored on your iPhone and synced through your private iCloud account, and you can export a backup file whenever you like.
+No account and no tracking. Workouts are stored on your device and synced through your private iCloud account, and you can export a backup file whenever you like.
 
 ## Keywords
 
@@ -99,6 +99,21 @@ App Store Connect slot APP_IPHONE_DUO, in `appstore/screenshots-duo`, in this or
 
 02-train.png was recaptured on Nov 5, 2026 for the program card that splits across the fold. The other five date from Oct 24, 2026 and still match the app's layouts.
 
+## iPad screenshots
+
+iPad 13" display held wide, 2752 x 2064, in `appstore/screenshots-ipad`, in this order, each a headline over a capture from the iPad Pro 13-inch (M5) simulator on iOS 27.0:
+
+1. 01-train.png: Your whole split at a glance
+2. 02-workout.png: Plates, worked out
+3. 03-logger.png: Log a set in seconds
+4. 04-progress.png: Watch every lift grow
+5. 05-history.png: Every session, one tap away
+6. 06-programs.png: New exercises, same days
+
+They were captured from a debug build signed ad hoc, which keeps the iCloud entitlement, with the simulator set to Full Screen Apps. iPad support ships in version 1.1, so upload these once a 1.1 build is attached.
+
+The workout and Settings show one column because their two pane layouts need iOS 27.1, which has no iPad simulator yet, so 02-workout.png does not use the iPhone Duo headline about sets beside the plan. 04-progress.png shows Overhead Press because Bench Press sits too far down the list to appear beside the weekly chart in this week's demo data.
+
 ## Apple Watch screenshots
 
 Version 1.1. App Store Connect slot APP_WATCH_ULTRA, in `appstore/screenshots-watch`, 422 x 514, each a headline over a capture from the Apple Watch Ultra 3 simulator:
@@ -114,6 +129,8 @@ Version 1.1. App Store Connect slot APP_WATCH_ULTRA, in `appstore/screenshots-wa
 ## Version 1.1
 
 What's new: Track Your Workouts is now on Apple Watch. Start a day from your wrist, set the weight with the Digital Crown, log sets with a tap and feel the rest timer when it is time for the next one. Workouts are saved to Apple Health with your heart rate and calories, and sync with your iPhone through iCloud.
+
+Track Your Workouts now runs on iPad too, with your whole split, progress and history laid out for the big screen.
 
 On iPhone Duo, controls now stay off the fold, Settings shows two panes on the wide display, and History, Progress and Programs fit properly when the phone is held tall.
 

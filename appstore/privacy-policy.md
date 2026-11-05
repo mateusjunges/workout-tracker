@@ -4,7 +4,7 @@ Track Your Workouts does not collect any personal data.
 
 There is no account, no analytics, no advertising and no tracking. The developer does not run any server and never receives your workouts or settings.
 
-Your workouts, programs and settings are stored on your iPhone. If you are signed in to iCloud, they are also synced through your private iCloud account using Apple's CloudKit, so they are available on your other devices. That data is stored by Apple under your Apple Account and is not accessible to the developer. You can turn off iCloud for the app in the Settings app at any time.
+Your workouts, programs and settings are stored on your device. If you are signed in to iCloud, they are also synced through your private iCloud account using Apple's CloudKit, so they are available on your other devices. That data is stored by Apple under your Apple Account and is not accessible to the developer. You can turn off iCloud for the app in the Settings app at any time.
 
 Backups you export are files you choose where to save; the app does not upload them anywhere.
 
