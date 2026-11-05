@@ -45,6 +45,8 @@ final class WorkoutHealth: NSObject {
         } catch {
             return
         }
+        // The workout ended while the permission prompt was up.
+        guard !Task.isCancelled else { return }
 
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .traditionalStrengthTraining
@@ -66,17 +68,18 @@ final class WorkoutHealth: NSObject {
         }
     }
 
-    /// Ends the session and saves the workout to Health.
-    func finish() async {
+    /// Ends the session and saves the workout to Health as finished at `date`, which is in the past
+    /// when the workout was finished on the iPhone and only just synced here.
+    func finish(at date: Date) async {
         guard let session, let builder else { return }
+        reset()
         session.end()
         do {
-            try await builder.endCollection(at: .now)
+            try await builder.endCollection(at: min(date, .now))
             _ = try await builder.finishWorkout()
         } catch {
             builder.discardWorkout()
         }
-        reset()
     }
 
     /// Ends the session without saving anything to Health.

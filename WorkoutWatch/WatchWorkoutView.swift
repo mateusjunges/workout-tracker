@@ -339,7 +339,6 @@ private struct WatchControlsPage: View {
         restTimer.skip()
         WorkoutBuilder.finish(workout, in: context)
         session.selectedEntryID = nil
-        Task { await health.finish() }
     }
 
     private func discard() {
@@ -347,6 +346,5 @@ private struct WatchControlsPage: View {
         context.delete(workout)
         try? context.save()
         session.selectedEntryID = nil
-        health.discard()
     }
 }
