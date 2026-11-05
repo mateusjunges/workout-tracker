@@ -16,11 +16,15 @@ enum AppServices {
     /// their own and workouts logged on the watch show up on the phone. The watch never seeds the
     /// library itself; it waits for the phone's.
     static let container: ModelContainer = {
-        do {
-            let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .private(cloudContainerID))
-            return try ModelContainer(for: schema, configurations: configuration)
-        } catch {
-            print("iCloud sync unavailable, using local storage only: \(error)")
+        if CloudEntitlements.include(cloudContainerID) {
+            do {
+                let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .private(cloudContainerID))
+                return try ModelContainer(for: schema, configurations: configuration)
+            } catch {
+                print("iCloud sync unavailable, using local storage only: \(error)")
+            }
+        } else {
+            print("iCloud sync unavailable, using local storage only: this build has no iCloud entitlement")
         }
         do {
             let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
