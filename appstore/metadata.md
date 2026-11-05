@@ -109,6 +109,8 @@ Version 1.1. App Store Connect slot APP_WATCH_ULTRA, in `appstore/screenshots-wa
 4. 04-exercises.png: Every exercise, one swipe away
 5. 05-start.png: Start a day from your wrist
 
+03-controls.png was recaptured on Nov 5, 2026, because the Oct 24 capture showed a workout 9 seconds old with 214 kcal burned. The heart rate and calories on it are demo values. The other four date from Oct 24, 2026 and still match the app's layouts. Their weights and next day come from demo history that follows the calendar, so a new capture can show different numbers without the app having changed.
+
 ## Version 1.1
 
 What's new: Track Your Workouts is now on Apple Watch. Start a day from your wrist, set the weight with the Digital Crown, log sets with a tap and feel the rest timer when it is time for the next one. Workouts are saved to Apple Health with your heart rate and calories, and sync with your iPhone through iCloud.
@@ -127,4 +129,4 @@ In `appstore/creative`, with key content kept inside the safe areas of Apple's t
 1. header.png: 3840 x 1646 (21:9), a tilted wall of app screens with the workout screen in the center
 2. search-results.png: 3840 x 2560 (3:2), "Every set, on plan"
 
-Apple's creative asset specifications have no iPhone Duo size, so these two files also cover iPhone Duo. There is no Duo version of either.
+Apple's creative asset specifications have no iPhone Duo or Apple Watch size, so these two files also cover both. There is no Duo or Apple Watch version of either, and version 1.1 keeps them unchanged.
