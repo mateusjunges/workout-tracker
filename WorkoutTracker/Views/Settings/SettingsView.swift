@@ -13,160 +13,199 @@ struct SettingsView: View {
     @State private var editingPhase: Phase?
     @State private var creatingPhase = false
     @State private var phaseToDelete: Phase?
-
+    /// True while the second pane sits beside the first, as on the open inner display of iPhone Duo.
+    @State private var libraryFitsBeside = false
 
     private var iCloudAvailable: Bool {
         FileManager.default.ubiquityIdentityToken != nil
     }
 
     var body: some View {
-        @Bindable var settings = settings
-
         NavigationStack {
-            Form {
-                Section("Units") {
-                    Picker("Weight unit", selection: $settings.unit) {
-                        ForEach(WeightUnit.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .listRowBackground(Theme.card)
-
-                    Picker("Weight wheel step", selection: $settings.weightStep) {
-                        ForEach(settings.unit.stepOptions, id: \.self) { step in
-                            Text("\(settings.number(step)) \(settings.unit.rawValue)").tag(step)
-                        }
-                    }
-                    .listRowBackground(Theme.card)
+            panes
+                .navigationTitle("Settings")
+                .fileExporter(
+                    isPresented: Binding(get: { exportDocument != nil }, set: { if !$0 { exportDocument = nil } }),
+                    document: exportDocument,
+                    contentType: .json,
+                    defaultFilename: "Workouts \(Date.now.formatted(.iso8601.year().month().day()))"
+                ) { result in
+                    if case .failure(let error) = result { alertMessage = error.localizedDescription }
                 }
-
-                Section {
-                    Picker("Bar weight", selection: $settings.barWeight) {
-                        ForEach(settings.unit.barOptions, id: \.self) { bar in
-                            Text("\(settings.number(bar)) \(settings.unit.rawValue)").tag(bar)
-                        }
-                    }
-                    .listRowBackground(Theme.card)
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Available plates")
-                        PlateGrid()
-                    }
-                    .padding(.vertical, 6)
-                    .listRowBackground(Theme.card)
-                } header: {
-                    Text("Barbell")
-                } footer: {
-                    Text("Used to show the plates to load on each side for barbell exercises.")
+                .fileImporter(isPresented: $showingImporter, allowedContentTypes: [.json]) { result in
+                    importBackup(result)
                 }
-
-                Section {
-                    Toggle("Start after each set", isOn: $settings.autoStartRest)
-                        .listRowBackground(Theme.card)
-                    Picker("Default rest", selection: $settings.restSeconds) {
-                        ForEach(AppSettings.restOptions, id: \.self) { seconds in
-                            Text(settings.restText(seconds)).tag(seconds)
-                        }
+                .sheet(item: $editingPhase) { phase in
+                    PhaseFormSheet(phase: phase)
+                }
+                .sheet(isPresented: $creatingPhase) {
+                    PhaseFormSheet(phase: nil)
+                }
+                .confirmationDialog(
+                    "Delete \(phaseToDelete?.name ?? "phase")?",
+                    isPresented: Binding(get: { phaseToDelete != nil }, set: { if !$0 { phaseToDelete = nil } }),
+                    titleVisibility: .visible
+                ) {
+                    Button("Delete phase", role: .destructive) {
+                        if let phaseToDelete { context.delete(phaseToDelete) }
                     }
-                    .listRowBackground(Theme.card)
-                } header: {
-                    Text("Rest timer")
-                } footer: {
-                    Text("Each exercise in a routine can have its own rest time. Exercises without one use this default, as do exercises added during a workout.")
+                } message: {
+                    Text("Routine overrides for this phase are removed and a program using it will ask you to choose another. Past workouts keep its name.")
                 }
+                .alert("Backup", isPresented: Binding(get: { alertMessage != nil }, set: { if !$0 { alertMessage = nil } })) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text(alertMessage ?? "")
+                }
+        }
+    }
 
-                Section {
-                    ForEach(phases) { phase in
-                        Button {
-                            editingPhase = phase
-                        } label: {
-                            HStack {
-                                Text(phase.name)
-                                    .foregroundStyle(.white)
-                                Spacer()
-                                Text("\(phase.sets) sets × \(phase.reps) reps")
-                                    .foregroundStyle(Theme.secondaryText)
-                                    .monospacedDigit()
-                                Image(systemName: "chevron.right")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(Theme.tertiaryText)
-                            }
-                        }
-                        .listRowBackground(Theme.card)
-                        .swipeActions {
-                            Button("Delete", role: .destructive) { phaseToDelete = phase }
-                                .tint(.red)
-                        }
+    /// The settings in one form, or two side by side when there is room. On iPhone Duo the
+    /// arrangement puts one on each side of the fold when the phone is partly folded, which keeps
+    /// the wide controls off the crease. Closed, or taller than wide, the first form holds it all.
+    @ViewBuilder
+    private var panes: some View {
+        if #available(iOS 27.1, *) {
+            ArrangementView {
+                form {
+                    trainingSections
+                    if !libraryFitsBeside {
+                        librarySections
                     }
-                    Button("New phase", systemImage: "plus") { creatingPhase = true }
-                        .listRowBackground(Theme.card)
-                } header: {
-                    Text("Phases")
-                } footer: {
-                    Text("The default sets and reps for every exercise in a phase. A routine can still override single exercises. Changes apply to workouts you start from now on.")
                 }
-
-                Section("Library") {
-                    NavigationLink("Exercises") { ExerciseLibraryView() }
-                        .listRowBackground(Theme.card)
-                }
-
-                Section {
-                    HStack {
-                        Label("iCloud sync", systemImage: iCloudAvailable ? "checkmark.icloud" : "icloud.slash")
-                        Spacer()
-                        Text(iCloudAvailable ? "On" : "Signed out")
-                            .foregroundStyle(iCloudAvailable ? Theme.accent : Theme.secondaryText)
-                    }
-                    .listRowBackground(Theme.card)
-
-                    Button("Export backup", systemImage: "square.and.arrow.up", action: export)
-                        .listRowBackground(Theme.card)
-                    Button("Import backup", systemImage: "square.and.arrow.down") { showingImporter = true }
-                        .listRowBackground(Theme.card)
-                } header: {
-                    Text("Data")
-                } footer: {
-                    Text(iCloudAvailable
-                        ? "Workouts, routines and settings sync through your private iCloud account. A backup is a separate file you keep; importing one only adds what is missing."
-                        : "Sign in to iCloud in the Settings app to sync across devices. You can still export a backup file.")
-                }
+            } secondary: {
+                form { librarySections }
+                    // Flat, nothing else separates the two panes.
+                    .contentMargins(.leading, 16, for: .scrollContent)
             }
+            .arrangementViewStyle(.split.axes(.horizontal))
+            .arrangementFitsBeside($libraryFitsBeside)
+        } else {
+            form {
+                trainingSections
+                librarySections
+            }
+        }
+    }
+
+    private func form<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        Form(content: content)
             .scrollContentBackground(.hidden)
             .background(Theme.background)
-            .navigationTitle("Settings")
-            .fileExporter(
-                isPresented: Binding(get: { exportDocument != nil }, set: { if !$0 { exportDocument = nil } }),
-                document: exportDocument,
-                contentType: .json,
-                defaultFilename: "Workouts \(Date.now.formatted(.iso8601.year().month().day()))"
-            ) { result in
-                if case .failure(let error) = result { alertMessage = error.localizedDescription }
+    }
+
+    @ViewBuilder
+    private var trainingSections: some View {
+        @Bindable var settings = settings
+
+        Section("Units") {
+            Picker("Weight unit", selection: $settings.unit) {
+                ForEach(WeightUnit.allCases) { Text($0.rawValue).tag($0) }
             }
-            .fileImporter(isPresented: $showingImporter, allowedContentTypes: [.json]) { result in
-                importBackup(result)
-            }
-            .sheet(item: $editingPhase) { phase in
-                PhaseFormSheet(phase: phase)
-            }
-            .sheet(isPresented: $creatingPhase) {
-                PhaseFormSheet(phase: nil)
-            }
-            .confirmationDialog(
-                "Delete \(phaseToDelete?.name ?? "phase")?",
-                isPresented: Binding(get: { phaseToDelete != nil }, set: { if !$0 { phaseToDelete = nil } }),
-                titleVisibility: .visible
-            ) {
-                Button("Delete phase", role: .destructive) {
-                    if let phaseToDelete { context.delete(phaseToDelete) }
+            .pickerStyle(.segmented)
+            .listRowBackground(Theme.card)
+
+            Picker("Weight wheel step", selection: $settings.weightStep) {
+                ForEach(settings.unit.stepOptions, id: \.self) { step in
+                    Text("\(settings.number(step)) \(settings.unit.rawValue)").tag(step)
                 }
-            } message: {
-                Text("Routine overrides for this phase are removed and a program using it will ask you to choose another. Past workouts keep its name.")
             }
-            .alert("Backup", isPresented: Binding(get: { alertMessage != nil }, set: { if !$0 { alertMessage = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(alertMessage ?? "")
+            .listRowBackground(Theme.card)
+        }
+
+        Section {
+            Picker("Bar weight", selection: $settings.barWeight) {
+                ForEach(settings.unit.barOptions, id: \.self) { bar in
+                    Text("\(settings.number(bar)) \(settings.unit.rawValue)").tag(bar)
+                }
             }
+            .listRowBackground(Theme.card)
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Available plates")
+                PlateGrid()
+            }
+            .padding(.vertical, 6)
+            .listRowBackground(Theme.card)
+        } header: {
+            Text("Barbell")
+        } footer: {
+            Text("Used to show the plates to load on each side for barbell exercises.")
+        }
+
+        Section {
+            Toggle("Start after each set", isOn: $settings.autoStartRest)
+                .listRowBackground(Theme.card)
+            Picker("Default rest", selection: $settings.restSeconds) {
+                ForEach(AppSettings.restOptions, id: \.self) { seconds in
+                    Text(settings.restText(seconds)).tag(seconds)
+                }
+            }
+            .listRowBackground(Theme.card)
+        } header: {
+            Text("Rest timer")
+        } footer: {
+            Text("Each exercise in a routine can have its own rest time. Exercises without one use this default, as do exercises added during a workout.")
+        }
+    }
+
+    @ViewBuilder
+    private var librarySections: some View {
+        Section {
+            ForEach(phases) { phase in
+                Button {
+                    editingPhase = phase
+                } label: {
+                    HStack {
+                        Text(phase.name)
+                            .foregroundStyle(.white)
+                        Spacer()
+                        Text("\(phase.sets) sets × \(phase.reps) reps")
+                            .foregroundStyle(Theme.secondaryText)
+                            .monospacedDigit()
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.tertiaryText)
+                    }
+                }
+                .listRowBackground(Theme.card)
+                .swipeActions {
+                    Button("Delete", role: .destructive) { phaseToDelete = phase }
+                        .tint(.red)
+                }
+            }
+            Button("New phase", systemImage: "plus") { creatingPhase = true }
+                .listRowBackground(Theme.card)
+        } header: {
+            Text("Phases")
+        } footer: {
+            Text("The default sets and reps for every exercise in a phase. A routine can still override single exercises. Changes apply to workouts you start from now on.")
+        }
+
+        Section("Library") {
+            NavigationLink("Exercises") { ExerciseLibraryView() }
+                .listRowBackground(Theme.card)
+        }
+
+        Section {
+            HStack {
+                Label("iCloud sync", systemImage: iCloudAvailable ? "checkmark.icloud" : "icloud.slash")
+                Spacer()
+                Text(iCloudAvailable ? "On" : "Signed out")
+                    .foregroundStyle(iCloudAvailable ? Theme.accent : Theme.secondaryText)
+            }
+            .listRowBackground(Theme.card)
+
+            Button("Export backup", systemImage: "square.and.arrow.up", action: export)
+                .listRowBackground(Theme.card)
+            Button("Import backup", systemImage: "square.and.arrow.down") { showingImporter = true }
+                .listRowBackground(Theme.card)
+        } header: {
+            Text("Data")
+        } footer: {
+            Text(iCloudAvailable
+                ? "Workouts, routines and settings sync through your private iCloud account. A backup is a separate file you keep; importing one only adds what is missing."
+                : "Sign in to iCloud in the Settings app to sync across devices. You can still export a backup file.")
         }
     }
 

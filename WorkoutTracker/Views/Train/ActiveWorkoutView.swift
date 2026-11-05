@@ -21,8 +21,6 @@ struct ActiveWorkoutView: View {
     /// Duo. The chips above the sets repeat the pane, so they hide meanwhile.
     @State private var paneFitsBeside = false
 
-    @Environment(\.horizontalSizeClass) private var widthClass
-
     private var entries: [WorkoutEntry] { workout.sortedEntries }
 
     private var selectedID: UUID? {
@@ -100,10 +98,7 @@ struct ActiveWorkoutView: View {
                 .splitArrangementLayoutRatio(minHorizontal: 0.3, idealHorizontal: 0.36, maxHorizontal: 0.42)
             }
             .arrangementViewStyle(.split.axes(.horizontal))
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
-                // Apple's split rule: side by side when wider than tall at regular width.
-                paneFitsBeside = widthClass == .regular && size.width > size.height
-            }
+            .arrangementFitsBeside($paneFitsBeside)
         } else {
             setsColumn
         }
