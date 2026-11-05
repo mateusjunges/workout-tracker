@@ -164,6 +164,12 @@ struct StartWorkoutView: View {
 }
 
 private struct ProgramCard: View {
+    /// The card's two halves, one on each side of a fold when it has room for two columns.
+    private enum Part: Identifiable, CaseIterable {
+        case summary, phase
+        var id: Self { self }
+    }
+
     let program: Program
     let onOpen: () -> Void
     let onEdit: () -> Void
@@ -171,10 +177,23 @@ private struct ProgramCard: View {
     let onNextProgram: () -> Void
 
     var body: some View {
-        let week = program.currentWeek
-        let planned = max(program.plannedWeeks, 1)
-        let phaseWeek = program.currentPhaseWeek
+        AdaptiveColumns(items: Part.allCases, spacing: 14) { part in
+            switch part {
+            case .summary: summary
+            case .phase: phase
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onOpen)
+    }
 
+    private var week: Int { program.currentWeek }
+    private var planned: Int { max(program.plannedWeeks, 1) }
+
+    private var summary: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -202,7 +221,13 @@ private struct ProgramCard: View {
 
             ProgressView(value: min(Double(week) / Double(planned), 1))
                 .tint(Theme.accent)
+        }
+    }
 
+    private var phase: some View {
+        let phaseWeek = program.currentPhaseWeek
+
+        return VStack(alignment: .leading, spacing: 14) {
             VStack(spacing: 12) {
                 Button(action: onSwitchPhase) {
                     HStack(spacing: 10) {
@@ -260,11 +285,6 @@ private struct ProgramCard: View {
                 .background(Theme.raised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onOpen)
     }
 
     private func phaseDetail(week: Int) -> String {
