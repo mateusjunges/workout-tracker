@@ -57,7 +57,7 @@ struct HistoryView: View {
                 .background(Theme.background)
             }
         }
-        .listDetailColumns($columnVisibility, hasSelection: selectedWorkout != nil)
+        .listDetailColumns($columnVisibility)
         .onChange(of: allWorkouts.count) {
             // The open workout was deleted: go back to the list.
             if selection.wrappedValue != nil, selectedWorkout == nil { selectionID = nil }

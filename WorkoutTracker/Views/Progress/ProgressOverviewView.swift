@@ -68,7 +68,7 @@ struct ProgressOverviewView: View {
                 .background(Theme.background)
             }
         }
-        .listDetailColumns($columnVisibility, hasSelection: selectedExercise != nil)
+        .listDetailColumns($columnVisibility)
     }
 
     private var exerciseList: some View {

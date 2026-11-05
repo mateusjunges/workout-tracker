@@ -168,7 +168,7 @@ struct ProgramsTab: View {
                 }
             }
         }
-        .listDetailColumns($columnVisibility, hasSelection: selectedProgram != nil)
+        .listDetailColumns($columnVisibility)
         .onChange(of: selectionID) { detailPath = NavigationPath() }
         .onChange(of: programs.count) {
             // The open program was deleted: go back to the list.
