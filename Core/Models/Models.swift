@@ -253,14 +253,19 @@ final class Program: SyncedRecord {
 
     /// Replaces the phase plan, keeping the current position when it still exists.
     func setPlan(_ plan: [(phase: Phase, weeks: Int)], in context: ModelContext) {
-        for step in phaseSteps ?? [] {
-            context.delete(step)
-        }
-        for (order, item) in plan.enumerated() {
-            let step = PhaseStep(order: order, weeks: item.weeks)
-            context.insert(step)
-            step.program = self
-            step.phase = item.phase
+        // Saving the form untouched must not rewrite the steps, which would sync and redraw them.
+        let steps = sortedSteps
+        let isUnchanged = steps.count == plan.count && zip(steps, plan).allSatisfy { $0.phase === $1.phase && $0.weeks == $1.weeks }
+        if !isUnchanged {
+            for step in phaseSteps ?? [] {
+                context.delete(step)
+            }
+            for (order, item) in plan.enumerated() {
+                let step = PhaseStep(order: order, weeks: item.weeks)
+                context.insert(step)
+                step.program = self
+                step.phase = item.phase
+            }
         }
         // Keep following the same step; otherwise pick up the current phase's first step in the plan.
         if !(currentStepIndex.map { plan.indices.contains($0) && plan[$0].phase === currentPhase } ?? false) {

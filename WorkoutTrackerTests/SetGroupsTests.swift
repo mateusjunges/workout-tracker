@@ -144,6 +144,30 @@ struct ProgramPlanTests {
         #expect(program.sortedSteps.count == 3)
     }
 
+    @Test func savingAnUnchangedPlanKeepsItsSteps() throws {
+        let store = try TestStore()
+        let strength = store.phase("Strength", sets: 4, reps: 8)
+        let hypertrophy = store.phase("Hypertrophy", sets: 3, reps: 15)
+        let program = store.program(plan: [(strength, 4), (hypertrophy, 4)])
+        let steps = program.sortedSteps
+
+        program.setPlan([(strength, 4), (hypertrophy, 4)], in: store.context)
+
+        #expect(program.sortedSteps.elementsEqual(steps) { $0 === $1 })
+    }
+
+    @Test func changingAPlanReplacesItsSteps() throws {
+        let store = try TestStore()
+        let strength = store.phase("Strength", sets: 4, reps: 8)
+        let hypertrophy = store.phase("Hypertrophy", sets: 3, reps: 15)
+        let program = store.program(plan: [(strength, 4), (hypertrophy, 4)])
+
+        program.setPlan([(hypertrophy, 6), (strength, 4)], in: store.context)
+
+        #expect(program.sortedSteps.map(\.weeks) == [6, 4])
+        #expect(program.sortedSteps.first?.phase === hypertrophy)
+    }
+
     @Test func suggestsTheDayAfterTheLastOneTrained() throws {
         let store = try TestStore()
         let squat = store.exercise("Squat", .legs)

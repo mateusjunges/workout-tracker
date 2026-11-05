@@ -99,8 +99,9 @@ struct ProgramFormSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
-                        let name = program.name.trimmingCharacters(in: .whitespacesAndNewlines)
-                        program.name = name.isEmpty ? "Program" : name
+                        let trimmed = program.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let name = trimmed.isEmpty ? "Program" : trimmed
+                        if name != program.name { program.name = name }
                         program.setPlan(plan.map { ($0.phase, $0.weeks) }, in: context)
                         dismiss()
                     }
@@ -252,20 +253,11 @@ struct ProgramListView: View {
 // MARK: - Program details
 
 struct ProgramDetailView: View {
-    @Bindable var program: Program
+    let program: Program
 
-    @Environment(AppSettings.self) private var settings
-    @Query(sort: \Program.startedAt) private var programs: [Program]
     @State private var editing = false
     @State private var pendingDelete: Program?
-    @State private var newRoutine: Routine?
-    @State private var routineToDelete: Routine?
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var context
-
-    private var previous: Program? {
-        programs.last { $0.startedAt < program.startedAt && $0 !== program }
-    }
 
     static func dateRange(of program: Program) -> String {
         let start = program.startedAt.formatted(.dateTime.month(.abbreviated).day().year())
@@ -278,19 +270,52 @@ struct ProgramDetailView: View {
         if program.isDeleted || program.modelContext == nil {
             Color.clear
         } else {
-            content
+            // A separate view, as adding up the program's history is too slow to repeat for the form.
+            ProgramDetailList(program: program)
+                .equatable()
+                .navigationTitle(program.name)
+                .toolbar {
+                    // Symbols and titles, so the actions can join a vertical bar on iPhone Duo.
+                    ToolbarItemGroup(placement: .primaryAction) {
+                        Button("Edit program", systemImage: "pencil") { editing = true }
+                        Button("Delete program", systemImage: "trash", role: .destructive) { pendingDelete = program }
+                    }
+                }
+                .sheet(isPresented: $editing) {
+                    ProgramFormSheet(program: program)
+                }
+                .programDeletionDialog($pendingDelete) { dismiss() }
         }
     }
+}
 
-    @ViewBuilder
-    private var content: some View {
+private struct ProgramDetailList: View, Equatable {
+    let program: Program
+
+    @Environment(AppSettings.self) private var settings
+    @Query(sort: \Program.startedAt) private var programs: [Program]
+    @State private var newRoutine: Routine?
+    @State private var routineToDelete: Routine?
+    @Environment(\.modelContext) private var context
+
+    private var previous: Program? {
+        programs.last { $0.startedAt < program.startedAt && $0 !== program }
+    }
+
+    /// Without this the query makes SwiftUI redraw the list whenever the page around it updates.
+    /// Changes to the data still redraw it.
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.program === rhs.program
+    }
+
+    var body: some View {
         let stats = ProgramStats(program: program)
         let previousStats = previous.map(ProgramStats.init)
 
         List {
             Group {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(Self.dateRange(of: program))
+                    Text(ProgramDetailView.dateRange(of: program))
                     Text(program.isActive
                         ? "Week \(program.currentWeek) of \(program.plannedWeeks)"
                         : "\(program.weekCount) weeks, planned \(program.plannedWeeks)")
@@ -365,18 +390,6 @@ struct ProgramDetailView: View {
         .scrollContentBackground(.hidden)
         .contentMargins(.bottom, 24, for: .scrollContent)
         .background(Theme.background)
-        .navigationTitle(program.name)
-        .toolbar {
-            // Symbols and titles, so the actions can join a vertical bar on iPhone Duo.
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button("Edit program", systemImage: "pencil") { editing = true }
-                Button("Delete program", systemImage: "trash", role: .destructive) { pendingDelete = program }
-            }
-        }
-        .sheet(isPresented: $editing) {
-            ProgramFormSheet(program: program)
-        }
-        .programDeletionDialog($pendingDelete) { dismiss() }
         .navigationDestination(item: $newRoutine) { routine in
             RoutineEditorView(routine: routine)
         }
