@@ -120,6 +120,45 @@ struct WorkoutSessionTests {
         #expect(session.selectedEntryID == nil)
     }
 
+    @Test func finishingFromTheLiveActivityEndsTheWorkoutAndKeepsItsSummary() throws {
+        let store = try TestStore()
+        let (session, timer) = makeSession(store)
+        defer { timer.skip() }
+        let workout = store.activeWorkout([store.exercise("Curl")], sets: 2)
+        workout.allSets.forEach { $0.isDone = true }
+        timer.start(seconds: 60)
+
+        session.handle(.finishWorkout)
+
+        #expect(workout.finishedAt != nil)
+        #expect(session.finishedWorkout === workout)
+        #expect(!timer.isRunning)
+    }
+
+    @Test func theLiveActivityDoesNotFinishOverASetStillToDo() throws {
+        let store = try TestStore()
+        let (session, _) = makeSession(store)
+        let workout = store.activeWorkout([store.exercise("Curl")], sets: 2)
+        workout.sortedEntries[0].sortedSets[0].isDone = true
+
+        // The button was showing when another device added the second set.
+        session.handle(.finishWorkout)
+
+        #expect(workout.finishedAt == nil)
+        #expect(workout.allSets.count == 2)
+        #expect(session.finishedWorkout == nil)
+    }
+
+    @Test func theLiveActivityDoesNotFinishAWorkoutWithNothingLogged() throws {
+        let store = try TestStore()
+        let (session, _) = makeSession(store)
+        let workout = store.activeWorkout([], sets: 0)
+
+        session.handle(.finishWorkout)
+
+        #expect(workout.finishedAt == nil)
+    }
+
     @Test func bisetSwitchesExerciseAndRestsAfterTheRound() throws {
         let store = try TestStore()
         let (session, timer) = makeSession(store)

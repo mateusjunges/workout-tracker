@@ -39,7 +39,7 @@ struct WorkoutLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     if state.allDone {
-                        AllDoneView()
+                        AllDoneView(canFinish: state.doneSets > 0)
                     } else {
                         VStack(alignment: .leading, spacing: 10) {
                             SetSummary(state: state, size: 26)
@@ -94,10 +94,19 @@ private struct LockScreenView: View {
     let context: ActivityViewContext<WorkoutActivityAttributes>
 
     var body: some View {
+        if let recap = context.state.recap {
+            RecapView(state: context.state, recap: recap)
+                .padding(16)
+        } else {
+            activeBody
+        }
+    }
+
+    private var activeBody: some View {
         let state = context.state
         let rest = RestWindow(state: state, isStale: context.isStale)
 
-        VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(state.allDone ? state.workoutName : state.exerciseName)
@@ -135,7 +144,7 @@ private struct LockScreenView: View {
             }
 
             if state.allDone {
-                AllDoneView()
+                AllDoneView(canFinish: state.doneSets > 0)
             } else {
                 SetSummary(state: state, size: 30)
                 Controls(unit: state.unit)
@@ -177,19 +186,29 @@ private struct Controls: View {
             Stepper(title: unit, minus: AdjustWeightIntent(steps: -1), plus: AdjustWeightIntent(steps: 1))
             Stepper(title: "reps", minus: AdjustRepsIntent(delta: -1), plus: AdjustRepsIntent(delta: 1))
             Spacer(minLength: 0)
-            Button(intent: LogSetIntent()) {
-                HStack(spacing: 6) {
-                    Image(systemName: "checkmark")
-                    Text("Log")
-                }
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(.black)
-                .padding(.horizontal, 16)
-                .frame(height: 38)
-                .background(Theme.accent, in: Capsule())
-            }
-            .buttonStyle(.plain)
+            ActionButton(title: "Log", systemImage: "checkmark", intent: LogSetIntent())
         }
+    }
+}
+
+private struct ActionButton<Intent: AppIntent>: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let intent: Intent
+
+    var body: some View {
+        Button(intent: intent) {
+            HStack(spacing: 6) {
+                Image(systemName: systemImage)
+                Text(title)
+            }
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(.black)
+            .padding(.horizontal, 16)
+            .frame(height: 38)
+            .background(Theme.accent, in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -245,14 +264,79 @@ private struct RestPill: View {
 }
 
 private struct AllDoneView: View {
+    /// False for a workout with no sets, where there is nothing to finish.
+    let canFinish: Bool
+
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.title2)
                 .foregroundStyle(Theme.accent)
-            Text("All planned sets done. Open the app to finish or add more.")
-                .font(.subheadline)
-                .foregroundStyle(.white)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(canFinish ? "All planned sets done" : "No sets yet")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                Text(canFinish ? "Open the app to add more" : "Open the app to add exercises")
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondaryText)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            if canFinish {
+                Spacer(minLength: 4)
+                ActionButton(title: "Finish", systemImage: "flag.checkered", intent: FinishWorkoutIntent())
+            }
         }
+    }
+}
+
+/// The lock screen card left behind by a workout finished from the Live Activity.
+private struct RecapView: View {
+    let state: WorkoutActivityAttributes.ContentState
+    let recap: WorkoutActivityAttributes.Recap
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(Theme.accent)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Workout complete")
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondaryText)
+                    Text(state.workoutName)
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                }
+                .lineLimit(1)
+                Spacer(minLength: 8)
+                if recap.records > 0 {
+                    Label("\(recap.records) PR\(recap.records == 1 ? "" : "s")", systemImage: "trophy.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                }
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                stat("Time", recap.duration)
+                stat("Volume", recap.volume)
+                stat("Sets", "\(state.doneSets)")
+            }
+        }
+    }
+
+    private func stat(_ title: LocalizedStringKey, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value)
+                .font(.title3.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(Theme.secondaryText)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

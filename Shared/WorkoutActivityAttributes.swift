@@ -3,6 +3,15 @@ import Foundation
 
 /// Live Activity shown on the lock screen and in the Dynamic Island while a workout is running.
 struct WorkoutActivityAttributes: ActivityAttributes {
+    /// What the Live Activity shows on the lock screen once the workout is finished.
+    struct Recap: Codable, Hashable {
+        /// Formatted time, e.g. "1h 28m".
+        var duration: String
+        /// Formatted volume, e.g. "7,370 kg".
+        var volume: String
+        var records: Int
+    }
+
     struct ContentState: Codable, Hashable {
         var workoutName: String
         var exerciseName: String
@@ -20,6 +29,7 @@ struct WorkoutActivityAttributes: ActivityAttributes {
         var doneSets: Int
         var totalSets: Int
         var allDone: Bool
+        var recap: Recap?
     }
 
     var startedAt: Date

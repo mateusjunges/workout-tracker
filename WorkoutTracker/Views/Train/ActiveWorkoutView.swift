@@ -3,7 +3,6 @@ import SwiftUI
 
 struct ActiveWorkoutView: View {
     @Bindable var workout: Workout
-    let onFinish: () -> Void
 
     @Environment(\.modelContext) private var context
     @Environment(AppSettings.self) private var settings
@@ -60,7 +59,7 @@ struct ActiveWorkoutView: View {
             if workout.doneSets.isEmpty {
                 Button("Discard workout", role: .destructive) { discard() }
             } else {
-                Button("Finish workout") { finish() }
+                Button("Finish workout") { session.finish(workout) }
             }
         } message: {
             Text(finishMessage)
@@ -362,11 +361,6 @@ struct ActiveWorkoutView: View {
         let remaining = entries.filter { $0 !== entry }
         context.delete(entry)
         SetGroups.normalize(remaining)
-    }
-
-    private func finish() {
-        WorkoutBuilder.finish(workout, in: context)
-        onFinish()
     }
 
     private func discard() {

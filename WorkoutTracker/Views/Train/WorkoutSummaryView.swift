@@ -5,85 +5,211 @@ struct WorkoutSummaryView: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private struct Record: Identifiable {
-        let id = UUID()
-        let name: String
-        let e1RM: Double
-        let previous: Double
-    }
-
-    /// Exercises whose best estimated 1RM beat every earlier session.
-    private var records: [Record] {
-        workout.sortedEntries.compactMap { entry in
-            guard let exercise = entry.exercise, exercise.isWeighted else { return nil }
-            let best = entry.bestE1RM
-            let previous = exercise.sessions
-                .filter { $0.entry !== entry && $0.date < workout.startedAt }
-                .map(\.bestE1RM)
-                .max()
-            guard let previous, best > previous + 0.01 else { return nil }
-            return Record(name: exercise.name, e1RM: best, previous: previous)
-        }
-    }
+    @State private var appeared = false
 
     var body: some View {
+        let recap = WorkoutRecap(workout)
+
         ScrollView {
-            VStack(spacing: 24) {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 34, weight: .bold))
-                    .foregroundStyle(.black)
-                    .frame(width: 84, height: 84)
-                    .background(Theme.accent, in: Circle())
-                    .padding(.top, 36)
+            VStack(alignment: .leading, spacing: 16) {
+                header
+                    .padding(.bottom, 8)
+                stats(recap)
+                if !recap.records.isEmpty {
+                    records(recap)
+                }
+                exercises(recap)
+            }
+            .frame(maxWidth: 600, alignment: .leading)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 20)
+            .padding(.top, 36)
+            .padding(.bottom, 16)
+        }
+        .scrollIndicators(.hidden)
+        .background(Theme.background)
+        // Pinned, so the way out stays in reach however long the list of exercises gets.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Button("Done") { dismiss() }
+                .buttonStyle(PrimaryButtonStyle())
+                .frame(maxWidth: 600)
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 8)
+                .frame(maxWidth: .infinity)
+        }
+        .presentationDragIndicator(.visible)
+        .sensoryFeedback(.success, trigger: appeared)
+        .onAppear {
+            withAnimation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.4)) { appeared = true }
+        }
+    }
 
-                VStack(spacing: 6) {
-                    Text("Workout complete")
-                        .font(.title.bold())
-                    Text(workout.name)
+    private var header: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 24, weight: .bold))
+                .foregroundStyle(.black)
+                .frame(width: 60, height: 60)
+                .background(Theme.accent, in: Circle())
+                .scaleEffect(appeared ? 1 : 0.5)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Workout complete")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+                Text(workout.name)
+                    .font(.largeTitle.bold())
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                Text(context)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondaryText)
+            }
+        }
+    }
+
+    private var context: String {
+        let date = workout.startedAt.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
+        return [date, workout.phaseName].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func stats(_ recap: WorkoutRecap) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if workout.volumeKg > 0 {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Volume")
+                        .font(.subheadline)
                         .foregroundStyle(Theme.secondaryText)
-                }
-
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    StatTile(title: "Duration", value: Duration.seconds(workout.duration).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
-                    StatTile(title: "Volume", value: settings.volume(workout.volumeKg))
-                    StatTile(title: "Sets", value: "\(workout.doneSets.count)")
-                    StatTile(title: "Exercises", value: "\(workout.sortedEntries.count)")
-                }
-
-                if !records.isEmpty {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Label("New records", systemImage: "trophy.fill")
-                            .font(.headline)
-                            .foregroundStyle(Theme.accent)
-                        ForEach(records) { record in
-                            HStack {
-                                Text(record.name)
-                                Spacer()
-                                VStack(alignment: .trailing, spacing: 2) {
-                                    Text("e1RM \(settings.estimate(record.e1RM))")
-                                        .fontWeight(.semibold)
-                                    Text("was \(settings.estimate(record.previous))")
-                                        .font(.caption)
-                                        .foregroundStyle(Theme.secondaryText)
-                                }
-                            }
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(settings.volume(workout.volumeKg))
+                            .font(.system(size: 40, weight: .bold))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                        Spacer(minLength: 8)
+                        if let previous = recap.previousVolumeKg, previous > 0 {
+                            volumeChange(from: previous)
                         }
                     }
-                    .padding(20)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .card(radius: 24)
                 }
-
-                Button("Done") { dismiss() }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .padding(.top, 8)
+                Divider().overlay(Theme.separator)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 24)
+            HStack(alignment: .top, spacing: 12) {
+                stat("Time", workout.durationText)
+                stat("Sets", "\(workout.doneSets.count)")
+                stat("Exercises", "\(recap.exercises.count)")
+            }
         }
-        .background(Theme.background)
-        .presentationDragIndicator(.visible)
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(radius: 24)
+    }
+
+    private func volumeChange(from previous: Double) -> some View {
+        let change = workout.volumeKg - previous
+        return VStack(alignment: .trailing, spacing: 1) {
+            Text("\(change < 0 ? "−" : "+")\(settings.volume(abs(change)))")
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(change > 0 ? Theme.accent : Theme.secondaryText)
+            Text("vs last time")
+                .font(.caption)
+                .foregroundStyle(Theme.secondaryText)
+        }
+        .fixedSize()
+    }
+
+    private func stat(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondaryText)
+            Text(value)
+                .font(.title3.weight(.semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func records(_ recap: WorkoutRecap) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Label(recap.records.count == 1 ? "New record" : "\(recap.records.count) new records", systemImage: "trophy.fill")
+                .font(.headline)
+                .foregroundStyle(Theme.accent)
+            ForEach(recap.records) { result in
+                if let record = result.record {
+                    HStack {
+                        Text(result.name)
+                        Spacer()
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text("e1RM \(settings.estimate(record.e1RM))")
+                                .fontWeight(.semibold)
+                            Text("was \(settings.estimate(record.previous))")
+                                .font(.caption)
+                                .foregroundStyle(Theme.secondaryText)
+                        }
+                        .monospacedDigit()
+                    }
+                }
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(radius: 24)
+    }
+
+    private func exercises(_ recap: WorkoutRecap) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Exercises")
+                .font(.headline)
+                .padding(.bottom, 10)
+            ForEach(recap.exercises) { result in
+                Divider().overlay(Theme.separator)
+                exerciseRow(result)
+                    .padding(.vertical, 11)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 20)
+        .padding(.bottom, 9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(radius: 24)
+    }
+
+    private func exerciseRow(_ result: WorkoutRecap.ExerciseResult) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(result.name)
+                        .lineLimit(2)
+                    if result.record != nil {
+                        Image(systemName: "trophy.fill")
+                            .font(.caption)
+                            .foregroundStyle(Theme.accent)
+                            .accessibilityLabel("New record")
+                    }
+                }
+                Text(counted(result.setCount, "set"))
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondaryText)
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(settings.setText(weightKg: result.bestWeightKg, reps: result.bestReps, equipment: result.equipment))
+                    .monospacedDigit()
+                if let change = result.e1RMChange, abs(change) >= 0.05 {
+                    Text("\(change < 0 ? "−" : "+")\(settings.estimate(abs(change))) e1RM")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(change > 0 ? Theme.accent : Theme.secondaryText)
+                }
+            }
+            .fixedSize()
+        }
     }
 }
 
