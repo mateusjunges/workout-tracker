@@ -6,13 +6,12 @@ struct TrainView: View {
     private var activeWorkouts: [Workout]
 
     @State private var path = NavigationPath()
-    @State private var summary: Workout?
 
     var body: some View {
         NavigationStack(path: $path) {
             Group {
                 if let workout = activeWorkouts.first {
-                    ActiveWorkoutView(workout: workout) { summary = workout }
+                    ActiveWorkoutView(workout: workout)
                 } else {
                     StartWorkoutView(path: $path)
                 }
@@ -27,9 +26,6 @@ struct TrainView: View {
             .navigationDestination(for: Workout.self) { workout in
                 WorkoutDetailView(workout: workout)
             }
-        }
-        .sheet(item: $summary) { workout in
-            WorkoutSummaryView(workout: workout)
         }
     }
 }

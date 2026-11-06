@@ -20,8 +20,14 @@ final class WorkoutSession {
     var selectedEntryID: UUID?
 
     #if os(iOS)
+    /// A workout that just finished, waiting for the summary screen. It stays set when the workout
+    /// is finished from the lock screen, so the summary is there when the app opens.
+    var finishedWorkout: Workout?
+
     @ObservationIgnored private var activity: Activity<WorkoutActivityAttributes>?
     @ObservationIgnored private var lastState: WorkoutActivityAttributes.ContentState?
+    /// The Live Activity left on the lock screen with the recap of a finished workout.
+    @ObservationIgnored private var closingActivityID: String?
     #endif
 
     init(container: ModelContainer, settings: AppSettings, restTimer: RestTimer) {
@@ -138,6 +144,14 @@ final class WorkoutSession {
     }
 
     #if os(iOS)
+    // MARK: Finishing
+
+    func finish(_ workout: Workout) {
+        WorkoutBuilder.finish(workout, in: context)
+        finishedWorkout = workout
+        workoutEnded()
+    }
+
     // MARK: Live Activity actions
 
     func handle(_ action: WorkoutLiveAction) {
@@ -159,6 +173,14 @@ final class WorkoutSession {
             if let set { adjustWeight(of: set, bySteps: steps) }
         case .skipRest:
             restTimer.skip()
+        case .finishWorkout:
+            // The button shows once every set is logged. A set added on another device since then
+            // would be dropped, so the Live Activity moves on to it instead.
+            if set == nil && !workout.doneSets.isEmpty {
+                closeLiveActivity(recapping: workout)
+                finish(workout)
+                return
+            }
         }
 
         try? context.save()
@@ -215,6 +237,7 @@ final class WorkoutSession {
             return
         }
 
+        closingActivityID = nil
         endLiveActivity()
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         do {
@@ -228,12 +251,31 @@ final class WorkoutSession {
         }
     }
 
+    /// Ends every Live Activity except one showing the recap of a finished workout, which goes away
+    /// on its own or when the next workout starts.
     func endLiveActivity() {
-        for running in Activity<WorkoutActivityAttributes>.activities {
+        for running in Activity<WorkoutActivityAttributes>.activities where running.id != closingActivityID {
             Task { await running.end(nil, dismissalPolicy: .immediate) }
         }
         activity = nil
         lastState = nil
+    }
+
+    /// Ends the Live Activity with a recap, since finishing from the lock screen shows no summary
+    /// screen. It stops showing in the Dynamic Island right away.
+    private func closeLiveActivity(recapping workout: Workout) {
+        guard let activity else { return }
+        var state = liveState(for: workout)
+        state.restStart = nil
+        state.restEnd = nil
+        state.recap = WorkoutActivityAttributes.Recap(
+            duration: workout.durationText,
+            volume: settings.volume(workout.volumeKg),
+            records: WorkoutRecap(workout).records.count
+        )
+        closingActivityID = activity.id
+        let content = ActivityContent(state: state, staleDate: nil)
+        Task { await activity.end(content, dismissalPolicy: .after(.now.addingTimeInterval(30 * 60))) }
     }
     #endif
 }

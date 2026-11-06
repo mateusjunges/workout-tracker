@@ -6,6 +6,7 @@ enum WorkoutLiveAction {
     case adjustReps(Int)
     case adjustWeight(Int)
     case skipRest
+    case finishWorkout
 }
 
 /// Live Activity intents run in the app's process. The app registers the handler at launch;
@@ -78,6 +79,18 @@ struct SkipRestIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         await LiveActivityBridge.perform(.skipRest)
+        return .result()
+    }
+}
+
+struct FinishWorkoutIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Finish workout"
+    static let isDiscoverable = false
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        await LiveActivityBridge.perform(.finishWorkout)
         return .result()
     }
 }

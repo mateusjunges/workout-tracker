@@ -10,6 +10,7 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var router = router
+        @Bindable var session = session
 
         TabView(selection: $router.tab) {
             Tab("Train", systemImage: "dumbbell.fill", value: AppTab.train) {
@@ -34,6 +35,11 @@ struct RootView: View {
             if let previous, !activeWorkouts.contains(where: { $0.uuid == previous }) {
                 session.workoutEnded()
             }
+        }
+        // Here for the same reason: a workout finished from the Live Activity can leave the app on
+        // any tab, or start it without the Train tab ever loading.
+        .sheet(item: $session.finishedWorkout) { workout in
+            WorkoutSummaryView(workout: workout)
         }
     }
 }
