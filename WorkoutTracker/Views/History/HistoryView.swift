@@ -33,9 +33,9 @@ struct HistoryView: View {
         return allWorkouts.filter { $0.program?.persistentModelID == programID }
     }
 
-    /// The month the calendar shows, as its year and month rather than an instant, so it stays the
+    /// The month the calendar shows, as its era, year and month rather than an instant, so it stays the
     /// same month when the time zone changes.
-    @State private var shownMonth = Calendar.current.dateComponents([.year, .month], from: .now)
+    @State private var shownMonth = Calendar.current.dateComponents([.era, .year, .month], from: .now)
     /// The day picked in the calendar, or nil for the whole month.
     @State private var day: Date?
 
@@ -50,7 +50,7 @@ struct HistoryView: View {
     }
 
     private var monthBinding: Binding<Date> {
-        Binding(get: { month }, set: { shownMonth = calendar.dateComponents([.year, .month], from: $0) })
+        Binding(get: { month }, set: { shownMonth = calendar.dateComponents([.era, .year, .month], from: $0) })
     }
 
     /// Workouts per day, keyed by the start of the day.
