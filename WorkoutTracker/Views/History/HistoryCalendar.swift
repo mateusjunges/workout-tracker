@@ -136,13 +136,15 @@ struct HistoryCalendar: View {
         return Array(symbols[first...] + symbols[..<first])
     }
 
-    /// The month's days, padded at the start so the first one lands under its weekday.
+    /// The month's days, padded at the start so the first one lands under its weekday. Each is
+    /// the start of its day, as the counts are keyed: where daylight saving skips midnight on the
+    /// first, the month starts at 1:00 and adding days to it would keep that hour.
     private var cells: [Date?] {
         guard let days = calendar.range(of: .day, in: .month, for: month) else { return [] }
         let weekday = calendar.component(.weekday, from: month)
         let leading = (weekday - calendar.firstWeekday + 7) % 7
         return Array(repeating: nil, count: leading) + days.map { day in
-            calendar.date(byAdding: .day, value: day - 1, to: month)
+            calendar.date(byAdding: .day, value: day - 1, to: month).map(calendar.startOfDay)
         }
     }
 
