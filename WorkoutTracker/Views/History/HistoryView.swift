@@ -33,12 +33,52 @@ struct HistoryView: View {
         return allWorkouts.filter { $0.program?.persistentModelID == programID }
     }
 
-    private var months: [(Date, [Workout])] {
-        let calendar = Calendar.current
+    /// The month the calendar shows, as its era, year and month rather than an instant, so it stays the
+    /// same month when the time zone changes.
+    @State private var shownMonth = Calendar.current.dateComponents([.era, .year, .month], from: .now)
+    /// The day picked in the calendar, or nil for the whole month.
+    @State private var day: Date?
+
+    /// Read so the view redraws in a new time zone, since the dates below use the current calendar.
+    @Environment(\.timeZone) private var timeZone
+
+    private var calendar: Calendar { .current }
+
+    /// The first day of the month shown, in the current time zone.
+    private var month: Date {
+        calendar.date(from: shownMonth) ?? .now
+    }
+
+    private var monthBinding: Binding<Date> {
+        Binding(get: { month }, set: { shownMonth = calendar.dateComponents([.era, .year, .month], from: $0) })
+    }
+
+    /// Workouts per day, keyed by the start of the day.
+    private var dayCounts: [Date: Int] {
+        Dictionary(grouping: workouts) { calendar.startOfDay(for: $0.startedAt) }.mapValues(\.count)
+    }
+
+    /// Months that have workouts, newest first, with how many.
+    private var months: [(Date, Int)] {
         let grouped = Dictionary(grouping: workouts) { workout in
             calendar.dateInterval(of: .month, for: workout.startedAt)?.start ?? workout.startedAt
         }
-        return grouped.keys.sorted(by: >).map { ($0, grouped[$0] ?? []) }
+        return grouped.keys.sorted(by: >).map { ($0, grouped[$0]?.count ?? 0) }
+    }
+
+    /// From the first month with a workout to the current one.
+    private var monthRange: ClosedRange<Date> {
+        let current = calendar.dateInterval(of: .month, for: .now)?.start ?? .now
+        let earliest = months.last?.0 ?? current
+        let latest = months.first?.0 ?? current
+        return min(earliest, current)...max(latest, current)
+    }
+
+    /// The workouts of the picked day, or of the month shown.
+    private var shownWorkouts: [Workout] {
+        let interval = calendar.dateInterval(of: day == nil ? .month : .day, for: day ?? month)
+        guard let interval else { return [] }
+        return workouts.filter { interval.contains($0.startedAt) && $0.startedAt < interval.end }
     }
 
     var body: some View {
@@ -58,6 +98,10 @@ struct HistoryView: View {
             }
         }
         .listDetailColumns($columnVisibility)
+        .onChange(of: timeZone) {
+            // The picked day is an instant from the old zone, where it may fall on another date.
+            day = nil
+        }
         .onChange(of: allWorkouts.count) {
             // The open workout was deleted: go back to the list.
             if selection.wrappedValue != nil, selectedWorkout == nil { selectionID = nil }
@@ -74,24 +118,42 @@ struct HistoryView: View {
                 )
             } else {
                 List(selection: selection) {
-                    ForEach(months, id: \.0) { month, items in
-                        Section {
-                            ForEach(items) { workout in
-                                NavigationLink(value: workout.uuid) {
-                                    WorkoutRow(workout: workout)
-                                }
-                                .listRowBackground(selection.wrappedValue == workout.uuid ? Theme.raised : Theme.card)
-                                // Not a full swipe: deleting asks for confirmation first.
-                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                    Button("Delete", systemImage: "trash") { workoutToDelete = workout }
-                                        .tint(.red)
-                                }
+                    HistoryCalendar(month: monthBinding, day: $day, counts: dayCounts, months: months, range: monthRange)
+                        // Edge to edge in the row, so the card lines up with the workout cards below.
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 12, trailing: 0))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+
+                    Section {
+                        if shownWorkouts.isEmpty {
+                            Text(day == nil ? "No workouts in \(month.formatted(.dateTime.month(.wide)))." : "No workouts on this day.")
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.secondaryText)
+                                .listRowBackground(Theme.card)
+                        }
+                        ForEach(shownWorkouts) { workout in
+                            NavigationLink(value: workout.uuid) {
+                                WorkoutRow(workout: workout)
                             }
-                        } header: {
-                            HStack {
+                            .listRowBackground(selection.wrappedValue == workout.uuid ? Theme.raised : Theme.card)
+                            // Not a full swipe: deleting asks for confirmation first.
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button("Delete", systemImage: "trash") { workoutToDelete = workout }
+                                    .tint(.red)
+                            }
+                        }
+                    } header: {
+                        HStack {
+                            if let day {
+                                Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                                Spacer()
+                                Button("Show month") { self.day = nil }
+                                    .foregroundStyle(Theme.accent)
+                                    .buttonStyle(.plain)
+                            } else {
                                 Text(month.formatted(.dateTime.month(.wide).year()))
                                 Spacer()
-                                Text("\(items.count) workout\(items.count == 1 ? "" : "s")")
+                                Text(counted(shownWorkouts.count, "workout"))
                             }
                         }
                     }
