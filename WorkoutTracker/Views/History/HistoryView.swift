@@ -33,12 +33,25 @@ struct HistoryView: View {
         return allWorkouts.filter { $0.program?.persistentModelID == programID }
     }
 
-    /// The month the calendar shows, as its first day.
-    @State private var month = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .now
+    /// The month the calendar shows, as its year and month rather than an instant, so it stays the
+    /// same month when the time zone changes.
+    @State private var shownMonth = Calendar.current.dateComponents([.year, .month], from: .now)
     /// The day picked in the calendar, or nil for the whole month.
     @State private var day: Date?
 
+    /// Read so the view redraws in a new time zone, since the dates below use the current calendar.
+    @Environment(\.timeZone) private var timeZone
+
     private var calendar: Calendar { .current }
+
+    /// The first day of the month shown, in the current time zone.
+    private var month: Date {
+        calendar.date(from: shownMonth) ?? .now
+    }
+
+    private var monthBinding: Binding<Date> {
+        Binding(get: { month }, set: { shownMonth = calendar.dateComponents([.year, .month], from: $0) })
+    }
 
     /// Workouts per day, keyed by the start of the day.
     private var dayCounts: [Date: Int] {
@@ -85,6 +98,10 @@ struct HistoryView: View {
             }
         }
         .listDetailColumns($columnVisibility)
+        .onChange(of: timeZone) {
+            // The picked day is an instant from the old zone, where it may fall on another date.
+            day = nil
+        }
         .onChange(of: allWorkouts.count) {
             // The open workout was deleted: go back to the list.
             if selection.wrappedValue != nil, selectedWorkout == nil { selectionID = nil }
@@ -101,7 +118,7 @@ struct HistoryView: View {
                 )
             } else {
                 List(selection: selection) {
-                    HistoryCalendar(month: $month, day: $day, counts: dayCounts, months: months, range: monthRange)
+                    HistoryCalendar(month: monthBinding, day: $day, counts: dayCounts, months: months, range: monthRange)
                         // Edge to edge in the row, so the card lines up with the workout cards below.
                         .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 12, trailing: 0))
                         .listRowBackground(Color.clear)
