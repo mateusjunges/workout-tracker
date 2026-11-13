@@ -132,14 +132,27 @@ What's new: Track Your Workouts is now on Apple Watch. Start a day from your wri
 
 Track Your Workouts now runs on iPad too, with your whole split, progress and history laid out for the big screen.
 
+Once every planned set is logged, finish the workout right from the lock screen. A short recap stays there, and the summary now shows your new records, how each lift moved since last time and your volume against the last session in the same phase.
+
+History has a calendar, so you can jump to any day or month.
+
 On iPhone Duo, controls now stay off the fold, Settings shows two panes on the wide display, and History, Progress and Programs fit properly when the phone is held tall.
+
+Description, LOG FROM THE LOCK SCREEN reworded:
+
+LOG FROM THE LOCK SCREEN
+A Live Activity shows your next set and the rest countdown on the lock screen and in the Dynamic Island, with buttons to adjust the weight and reps, log the set and finish the workout without opening the app.
 
 Description, a new section after LOG FROM THE LOCK SCREEN:
 
 ON YOUR WRIST
 The Apple Watch app runs your workout from your wrist: weight on the Digital Crown, reps on two buttons, rest that taps you when it is over, and heart rate and calories saved to Apple Health.
 
-Before submitting 1.1, publish the updated `privacy-policy.md` and `support.md` to their gists, and add HealthKit to the App Review notes.
+App Review notes, a paragraph added after the current notes:
+
+The Apple Watch app installs with the iPhone app and receives the program through iCloud. The first time a workout is open on the watch, it asks for permission to read heart rate and active energy and to save workouts to Apple Health. It runs a HealthKit strength training session to show heart rate and calories during the workout, then saves the finished workout to Health. Health data stays in Health on the user's devices; the app does not store it in iCloud or send it anywhere. Declining the permission still lets the workout be logged.
+
+The updated `privacy-policy.md` and `support.md` were published to their gists on Nov 13, 2026.
 
 ## Header and search results
 
