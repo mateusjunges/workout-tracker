@@ -30,15 +30,15 @@ struct SetLoggerSheet: View {
         _reps = State(initialValue: set.reps)
     }
 
-    private var step: Double { settings.weightStep }
-    private var maxIndex: Int { Int(settings.unit.maxWeight / step) }
     private var equipment: Equipment? { exercise?.equipment }
+    /// From the bar in steps of the smallest plate pair on a barbell, so every weight can be loaded.
+    private var scale: WeightScale { settings.weightScale(for: equipment) }
 
     private var weightKg: Double {
         // Keep the stored value untouched when the wheel was not moved, avoiding unit conversion drift.
         weightIndex == initialIndex
             ? set.weightKg
-            : settings.kilograms(fromDisplay: Double(weightIndex) * step)
+            : settings.kilograms(fromDisplay: scale.value(at: weightIndex))
     }
 
     var body: some View {
@@ -77,8 +77,9 @@ struct SetLoggerSheet: View {
             HStack(spacing: 0) {
                 wheel(title: equipment == .bodyweight ? "Added \(settings.unit.rawValue)" : settings.unit.rawValue) {
                     Picker("Weight", selection: $weightIndex) {
-                        ForEach(0...maxIndex, id: \.self) { index in
-                            Text(settings.number(Double(index) * step)).tag(index)
+                        let scale = scale
+                        ForEach(0..<scale.count, id: \.self) { index in
+                            Text(settings.number(scale.value(at: index))).tag(index)
                         }
                     }
                 }
@@ -106,9 +107,12 @@ struct SetLoggerSheet: View {
             Spacer(minLength: 0)
         }
         .onAppear {
-            let index = Int((settings.display(set.weightKg) / step).rounded())
-            weightIndex = min(max(index, 0), maxIndex)
-            initialIndex = abs(Double(weightIndex) * step - settings.display(set.weightKg)) < 0.001 ? weightIndex : -1
+            let scale = scale
+            let current = settings.display(set.weightKg)
+            // A set without a weight yet opens where the scale starts, the bar on a barbell, and logs
+            // that weight unless the wheel moves. A weight off the scale snaps to the nearest one.
+            weightIndex = scale.index(nearest: set.weightKg > 0 ? current : scale.start)
+            initialIndex = set.weightKg > 0 && abs(scale.value(at: weightIndex) - current) < 0.001 ? weightIndex : -1
         }
         .sensoryFeedback(.selection, trigger: reps)
         .presentationDetents([.height(540)])

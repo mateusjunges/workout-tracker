@@ -20,8 +20,8 @@ final class AppRouter {
     var tab: AppTab = .train
     /// The setup flow, shown over everything while set.
     var onboarding: OnboardingMode?
-    /// A program for the Programs tab to open, set when setup ends on the program page.
-    var programToOpen: UUID?
+    /// A day for the Train tab to open in the day editor, set when setup ends on a new day.
+    var routineToEdit: UUID?
 }
 
 /// App wide services. Kept outside of SwiftUI state so Live Activity intents can reach them

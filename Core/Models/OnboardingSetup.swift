@@ -87,6 +87,18 @@ enum OnboardingSetup {
         return applied
     }
 
+    /// An empty first day for a program started from scratch, for the day editor to fill in. The
+    /// editor removes it again if it is left without a name or exercises.
+    @discardableResult
+    static func addFirstDay(to program: Program, in context: ModelContext) -> Routine {
+        let routine = Routine(name: "")
+        routine.order = (program.sortedRoutines.map(\.order).max() ?? -1) + 1
+        context.insert(routine)
+        routine.program = program
+        try? context.save()
+        return routine
+    }
+
     /// The sample program seeded on a new install that has never been trained or edited into history.
     static func isUntouchedStarter(_ program: Program) -> Bool {
         program.seedKey == SeedData.starterProgramKey && (program.workouts ?? []).isEmpty

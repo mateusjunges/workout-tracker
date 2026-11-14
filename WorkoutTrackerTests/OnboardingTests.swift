@@ -185,6 +185,21 @@ struct OnboardingSetupTests {
         #expect(program.currentPhase === phases["Strength"])
     }
 
+    @Test func scratchProgramGetsAnEmptyFirstDayToEdit() throws {
+        let (store, phases) = try seededStore()
+        let program = try #require(OnboardingSetup.apply(
+            program: .scratch, daysPerWeek: 3, phase: .existing(phases["Strength"]!),
+            replacingStarter: true, in: store.context
+        ).program)
+
+        let day = OnboardingSetup.addFirstDay(to: program, in: store.context)
+
+        #expect(program.sortedRoutines.map(\.uuid) == [day.uuid])
+        #expect(day.order == 0)
+        #expect(day.name.isEmpty)
+        #expect(day.sortedItems.isEmpty)
+    }
+
     @Test func customPhaseIsCreatedAndStartsThePlan() throws {
         let (store, _) = try seededStore()
 

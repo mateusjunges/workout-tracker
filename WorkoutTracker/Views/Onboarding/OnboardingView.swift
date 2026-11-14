@@ -19,7 +19,8 @@ struct OnboardingView: View {
         case stay
         case train
         case workout(Routine)
-        case program(Program)
+        /// A new, empty day of the program, opened in the day editor.
+        case newDay(Program)
     }
 
     private enum NotificationState {
@@ -197,26 +198,42 @@ struct OnboardingView: View {
             .padding(18)
             .card(radius: 22)
 
-            HStack {
-                Text("Bar")
-                    .font(.headline)
-                Spacer()
-                Picker("Bar weight", selection: $settings.barWeight) {
-                    ForEach(settings.unit.barOptions, id: \.self) { bar in
-                        Text("\(settings.number(bar)) \(settings.unit.rawValue)").tag(bar)
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Bar")
+                        .font(.headline)
+                    Spacer()
+                    Picker("Bar weight", selection: $settings.barWeight) {
+                        ForEach(settings.unit.barOptions, id: \.self) { bar in
+                            Text("\(settings.number(bar)) \(settings.unit.rawValue)").tag(bar)
+                        }
                     }
                 }
-                .tint(Theme.accent)
+                .padding(.vertical, 12)
+                Divider()
+                    .overlay(Theme.separator)
+                HStack {
+                    Text("Dumbbell and machine step")
+                        .font(.headline)
+                    Spacer()
+                    Picker("Dumbbell and machine step", selection: $settings.weightStep) {
+                        ForEach(settings.unit.stepOptions, id: \.self) { step in
+                            Text("\(settings.number(step)) \(settings.unit.rawValue)").tag(step)
+                        }
+                    }
+                }
+                .padding(.vertical, 12)
             }
+            .tint(Theme.accent)
             .padding(.horizontal, 18)
-            .padding(.vertical, 12)
+            .padding(.vertical, 2)
             .card(radius: 22)
 
             VStack(alignment: .leading, spacing: 12) {
                 Text("Plates you own")
                     .font(.headline)
                 PlateGrid()
-                Text("Tap a plate to add or remove it. The defaults suit most gyms.")
+                Text("Tap a plate to add or remove it. Barbell weights go up by your smallest pair.")
                     .font(.footnote)
                     .foregroundStyle(Theme.secondaryText)
             }
@@ -554,7 +571,7 @@ struct OnboardingView: View {
                     .foregroundStyle(Theme.accentMuted)
                     .frame(maxWidth: .infinity, minHeight: 44)
             } else if let program = readyProgram {
-                Button("Add your first day") { finish(.program(program)) }
+                Button("Add your first day") { finish(.newDay(program)) }
                     .buttonStyle(PrimaryButtonStyle())
             } else {
                 Button("Done") { finish(.train) }
@@ -626,9 +643,10 @@ struct OnboardingView: View {
             WorkoutBuilder.start(routine: routine, in: context)
             try? context.save()
             router.tab = .train
-        case .program(let program):
-            router.programToOpen = program.uuid
-            router.tab = .programs
+        case .newDay(let program):
+            let routine = OnboardingSetup.addFirstDay(to: program, in: context)
+            router.tab = .train
+            router.routineToEdit = routine.uuid
         }
         router.onboarding = nil
     }

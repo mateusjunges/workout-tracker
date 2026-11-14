@@ -101,19 +101,23 @@ struct SettingsView: View {
     private var trainingSections: some View {
         @Bindable var settings = settings
 
-        Section("Units") {
+        Section {
             Picker("Weight unit", selection: $settings.unit) {
                 ForEach(WeightUnit.allCases) { Text($0.rawValue).tag($0) }
             }
             .pickerStyle(.segmented)
             .listRowBackground(Theme.card)
 
-            Picker("Weight wheel step", selection: $settings.weightStep) {
+            Picker("Dumbbell and machine step", selection: $settings.weightStep) {
                 ForEach(settings.unit.stepOptions, id: \.self) { step in
                     Text("\(settings.number(step)) \(settings.unit.rawValue)").tag(step)
                 }
             }
             .listRowBackground(Theme.card)
+        } header: {
+            Text("Units")
+        } footer: {
+            Text("Barbell weights start at the bar and go up by your smallest pair of plates, so every weight can be loaded. Dumbbells, machines and cables go up by this step.")
         }
 
         Section {

@@ -16,6 +16,8 @@ struct RoutineEditorView: View {
     /// Phase whose sets and reps are shown and edited; defaults to the program's current phase.
     @State private var phaseID: PersistentIdentifier?
     @FocusState private var nameFocused: Bool
+    /// The name field is focused once, when a new day opens, and never again on its own.
+    @State private var didFocusName = false
 
     private var items: [RoutineItem] { routine.sortedItems }
 
@@ -73,7 +75,10 @@ struct RoutineEditorView: View {
                         isPairedWithNext: pairedWithNext,
                         canPair: item !== items.last,
                         phase: phase,
-                        onReplace: { replacing = item },
+                        onReplace: {
+                            nameFocused = false
+                            replacing = item
+                        },
                         onTargetsChange: { sets, reps in setTargets(item, sets: sets, reps: reps) }
                     ) {
                         if pairedWithNext {
@@ -101,6 +106,9 @@ struct RoutineEditorView: View {
                 }
 
                 Button {
+                    // Focus left on the name would come back with the keyboard when the picker
+                    // closes, covering the exercises just added.
+                    nameFocused = false
                     showingPicker = true
                 } label: {
                     Label("Add exercises", systemImage: "plus")
@@ -165,6 +173,8 @@ struct RoutineEditorView: View {
             }
         }
         .onAppear {
+            guard !didFocusName else { return }
+            didFocusName = true
             if routine.name.isEmpty && routine.sortedItems.isEmpty { nameFocused = true }
         }
         .onDisappear(perform: cleanUp)

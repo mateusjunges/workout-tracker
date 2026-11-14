@@ -121,9 +121,9 @@ private struct WatchSetPage: View {
             .focusable()
             .digitalCrownRotation(
                 $crownValue,
-                from: 0,
-                through: usesWeight ? settings.unit.maxWeight : 100,
-                by: usesWeight ? settings.weightStep : 1,
+                from: usesWeight ? scale(for: set).minimum : 0,
+                through: usesWeight ? scale(for: set).value(at: scale(for: set).count - 1) : 100,
+                by: usesWeight ? scale(for: set).step : 1,
                 sensitivity: .low,
                 isContinuous: false,
                 isHapticFeedbackEnabled: true
@@ -162,13 +162,23 @@ private struct WatchSetPage: View {
         .padding(.horizontal, 4)
     }
 
+    /// The weights the Crown moves through: from the bar in steps of the smallest plate pair on a
+    /// barbell, the same scale as the iPhone's wheel.
+    private func scale(for set: WorkoutSet) -> WeightScale {
+        settings.weightScale(for: set.entry?.exercise?.equipment)
+    }
+
+    /// Where the Crown sits for a set: its weight on the scale, or where the scale starts for a set
+    /// without a weight, matching what the first turn moves from.
     private func crownStart(for set: WorkoutSet, usesWeight: Bool) -> Double {
-        usesWeight ? settings.display(set.weightKg) : Double(set.reps)
+        guard usesWeight else { return Double(set.reps) }
+        let scale = scale(for: set)
+        return set.weightKg > 0 ? scale.nearest(settings.display(set.weightKg)) : scale.start
     }
 
     private func applyCrown(_ value: Double, to set: WorkoutSet, usesWeight: Bool) {
         if usesWeight {
-            let steps = Int(((value - settings.display(set.weightKg)) / settings.weightStep).rounded())
+            let steps = Int(((value - crownStart(for: set, usesWeight: true)) / scale(for: set).step).rounded())
             if steps != 0 { session.adjustWeight(of: set, bySteps: steps) }
         } else {
             let delta = Int(value.rounded()) - set.reps

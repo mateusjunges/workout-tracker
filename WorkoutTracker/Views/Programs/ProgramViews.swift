@@ -124,7 +124,6 @@ struct ProgramFormSheet: View {
 struct ProgramsTab: View {
     @Query(filter: #Predicate<Program> { $0.endedAt == nil }) private var activePrograms: [Program]
     @Query private var programs: [Program]
-    @Environment(AppRouter.self) private var router
     @State private var creating = false
     /// The open program, kept above the split view so folding and unfolding keep it.
     @SceneStorage("programs.selection") private var selectionID: String?
@@ -172,12 +171,6 @@ struct ProgramsTab: View {
         }
         .listDetailColumns($columnVisibility)
         .onChange(of: selectionID) { detailPath = NavigationPath() }
-        // Setup can end on the new program's page.
-        .onChange(of: router.programToOpen, initial: true) { _, id in
-            guard let id else { return }
-            selectionID = id.uuidString
-            router.programToOpen = nil
-        }
         .onChange(of: programs.count) {
             // The open program was deleted: go back to the list.
             if selection.wrappedValue != nil, selectedProgram == nil { selectionID = nil }
