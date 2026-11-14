@@ -39,6 +39,12 @@ final class AppSettings {
         didSet { persist(restSeconds, forKey: "restSeconds") }
     }
 
+    /// A notification when the current phase has run its weeks. Kept on this device only, since
+    /// each device asks for permission to send notifications on its own.
+    var phaseReminders: Bool {
+        didSet { defaults.set(phaseReminders, forKey: "phaseReminders") }
+    }
+
     private var bars: [String: Double] {
         didSet { persist(bars, forKey: "bars") }
     }
@@ -57,6 +63,7 @@ final class AppSettings {
         unit = WeightUnit(rawValue: defaults.string(forKey: "unit") ?? "") ?? .kg
         autoStartRest = defaults.object(forKey: "autoStartRest") as? Bool ?? true
         restSeconds = defaults.object(forKey: "restSeconds") as? Int ?? 120
+        phaseReminders = defaults.bool(forKey: "phaseReminders")
         bars = defaults.dictionary(forKey: "bars") as? [String: Double] ?? [:]
         plateSets = defaults.dictionary(forKey: "plates") as? [String: [Double]] ?? [:]
         steps = defaults.dictionary(forKey: "steps") as? [String: Double] ?? [:]

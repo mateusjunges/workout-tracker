@@ -96,8 +96,17 @@ enum SeedData {
             .joined(separator: "-")
     }
 
+    /// Seed key of the sample program a new install starts with.
+    static let starterProgramKey = "starter-program"
+
     /// Synced through iCloud so a new device does not seed a library that is about to arrive from iCloud.
     private static let seededKey = "didSeedLibrary"
+
+    /// True once any device of this iCloud account has seeded the library. Read before seeding to
+    /// tell a returning user on a new device from someone installing for the first time.
+    static var librarySeededBefore: Bool {
+        NSUbiquitousKeyValueStore.default.bool(forKey: seededKey)
+    }
 
     /// Seeds the built-in library on an empty store. When another device already seeded it and
     /// iCloud is available, waits for it to arrive instead; `ignoringOtherDevices` seeds anyway,
@@ -126,7 +135,7 @@ enum SeedData {
             phasesByName[phase.name] = model
         }
 
-        let program = Program(name: "My program", seedKey: "starter-program")
+        let program = Program(name: "My program", seedKey: starterProgramKey)
         context.insert(program)
         if let strength = phasesByName["Strength"], let hypertrophy = phasesByName["Hypertrophy"] {
             program.setPlan([(strength, 4), (hypertrophy, 4), (strength, 4)], in: context)

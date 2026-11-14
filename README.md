@@ -12,6 +12,8 @@ Open `WorkoutTracker.xcodeproj` in Xcode and run the `WorkoutTracker` scheme on 
 
 Debug builds accept a `-demo` launch argument that fills an empty database with ten weeks of sample Push, Pull and Legs workouts, which is handy for trying the charts.
 
+A new install opens on a short setup: what programs, phases and weights are about, the units and plates you own, how many days you train, a starting phase and a program from a template, then the first workout. It shows only until it is finished or skipped, never to someone who had data before it existed or whose data is already in iCloud, and Settings can replay it. Debug builds accept `-onboarding` to show it whatever the store holds, and `-skipOnboarding` to never show it.
+
 ## Tests
 
 Unit tests live in `WorkoutTrackerTests` and use Swift Testing with an in-memory store. Run them from Xcode with Cmd+U, or from the command line:
