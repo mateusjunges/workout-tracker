@@ -124,13 +124,13 @@ final class WorkoutSession {
         set.reps = min(max(set.reps + delta, 0), 100)
     }
 
-    /// Moves a set's weight by whole weight steps in the display unit, carrying the change to the
-    /// later sets that still had the old weight.
+    /// Moves a set's weight along its exercise's weight scale, carrying the change to the later sets
+    /// that still had the old weight. A set without a weight moves from where the scale starts, the
+    /// bar on a barbell.
     func adjustWeight(of set: WorkoutSet, bySteps steps: Int) {
-        let step = settings.weightStep
-        let current = (settings.display(set.weightKg) / step).rounded() * step
-        let target = min(max(current + Double(steps) * step, 0), settings.unit.maxWeight)
-        let newWeight = settings.kilograms(fromDisplay: target)
+        let scale = settings.weightScale(for: set.entry?.exercise?.equipment)
+        let current = set.weightKg > 0 ? scale.index(nearest: settings.display(set.weightKg)) : scale.index(nearest: scale.start)
+        let newWeight = settings.kilograms(fromDisplay: scale.value(at: current + steps))
         carryForward(from: set, oldWeight: set.weightKg, newWeight: newWeight)
         set.weightKg = newWeight
     }

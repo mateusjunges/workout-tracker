@@ -6,6 +6,8 @@ struct TrainView: View {
     private var activeWorkouts: [Workout]
 
     @State private var path = NavigationPath()
+    @Environment(AppRouter.self) private var router
+    @Environment(\.modelContext) private var context
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -25,6 +27,16 @@ struct TrainView: View {
             }
             .navigationDestination(for: Workout.self) { workout in
                 WorkoutDetailView(workout: workout)
+            }
+        }
+        // Setup can end on a new day, opened here so going back lands on the day ready to start.
+        .onChange(of: router.routineToEdit, initial: true) { _, id in
+            guard let id else { return }
+            router.routineToEdit = nil
+            let descriptor = FetchDescriptor<Routine>(predicate: #Predicate { $0.uuid == id })
+            if let routine = try? context.fetch(descriptor).first {
+                path = NavigationPath()
+                path.append(routine)
             }
         }
     }

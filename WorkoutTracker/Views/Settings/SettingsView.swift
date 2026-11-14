@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var context
 
     @Query(sort: \Phase.order) private var phases: [Phase]
@@ -15,6 +16,8 @@ struct SettingsView: View {
     @State private var phaseToDelete: Phase?
     /// True while the second pane sits beside the first, as on the open inner display of iPhone Duo.
     @State private var libraryFitsBeside = false
+    /// Set when turning phase reminders on found notifications turned off for the app.
+    @State private var notificationsDenied = false
 
     private var iCloudAvailable: Bool {
         FileManager.default.ubiquityIdentityToken != nil
@@ -98,19 +101,23 @@ struct SettingsView: View {
     private var trainingSections: some View {
         @Bindable var settings = settings
 
-        Section("Units") {
+        Section {
             Picker("Weight unit", selection: $settings.unit) {
                 ForEach(WeightUnit.allCases) { Text($0.rawValue).tag($0) }
             }
             .pickerStyle(.segmented)
             .listRowBackground(Theme.card)
 
-            Picker("Weight wheel step", selection: $settings.weightStep) {
+            Picker("Dumbbell and machine step", selection: $settings.weightStep) {
                 ForEach(settings.unit.stepOptions, id: \.self) { step in
                     Text("\(settings.number(step)) \(settings.unit.rawValue)").tag(step)
                 }
             }
             .listRowBackground(Theme.card)
+        } header: {
+            Text("Units")
+        } footer: {
+            Text("Barbell weights start at the bar and go up by your smallest pair of plates, so every weight can be loaded. Dumbbells, machines and cables go up by this step.")
         }
 
         Section {
@@ -146,6 +153,17 @@ struct SettingsView: View {
             Text("Rest timer")
         } footer: {
             Text("Each exercise in a routine can have its own rest time. Exercises without one use this default, as do exercises added during a workout.")
+        }
+
+        Section {
+            Toggle("Phase reminders", isOn: Binding(get: { settings.phaseReminders }, set: setPhaseReminders))
+                .listRowBackground(Theme.card)
+        } header: {
+            Text("Reminders")
+        } footer: {
+            Text(notificationsDenied
+                ? "Notifications are off for Workouts. Turn them on in the Settings app first."
+                : "A notification on the morning your current phase has run its weeks.")
         }
     }
 
@@ -207,6 +225,27 @@ struct SettingsView: View {
                 ? "Workouts, routines and settings sync through your private iCloud account. A backup is a separate file you keep; importing one only adds what is missing."
                 : "Sign in to iCloud in the Settings app to sync across devices. You can still export a backup file.")
         }
+
+        Section {
+            Button("Replay setup", systemImage: "sparkles") { router.onboarding = .replay }
+                .listRowBackground(Theme.card)
+        } header: {
+            Text("Getting started")
+        } footer: {
+            Text("Walks through programs, phases and weights again, and can set up a new program from a template.")
+        }
+    }
+
+    private func setPhaseReminders(_ isOn: Bool) {
+        guard isOn else {
+            settings.phaseReminders = false
+            return
+        }
+        Task {
+            let granted = await PhaseReminder.requestPermission()
+            settings.phaseReminders = granted
+            notificationsDenied = !granted
+        }
     }
 
     private func export() {
@@ -230,7 +269,8 @@ struct SettingsView: View {
     }
 }
 
-private struct PlateGrid: View {
+/// The plates the user owns, toggled on and off. Also used by the first-run setup.
+struct PlateGrid: View {
     @Environment(AppSettings.self) private var settings
 
     var body: some View {
@@ -248,11 +288,15 @@ private struct PlateGrid: View {
                 } label: {
                     Text(settings.number(plate))
                         .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .foregroundStyle(enabled ? Color.black : Color.white)
                         .frame(maxWidth: .infinity, minHeight: 40)
                         .background(enabled ? Theme.accent : Theme.raised, in: Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Text("\(settings.number(plate)) \(settings.unit.rawValue) plate"))
+                .accessibilityAddTraits(enabled ? .isSelected : [])
             }
         }
     }

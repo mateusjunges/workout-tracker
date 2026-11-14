@@ -39,6 +39,12 @@ final class AppSettings {
         didSet { persist(restSeconds, forKey: "restSeconds") }
     }
 
+    /// A notification when the current phase has run its weeks. Kept on this device only, since
+    /// each device asks for permission to send notifications on its own.
+    var phaseReminders: Bool {
+        didSet { defaults.set(phaseReminders, forKey: "phaseReminders") }
+    }
+
     private var bars: [String: Double] {
         didSet { persist(bars, forKey: "bars") }
     }
@@ -57,6 +63,7 @@ final class AppSettings {
         unit = WeightUnit(rawValue: defaults.string(forKey: "unit") ?? "") ?? .kg
         autoStartRest = defaults.object(forKey: "autoStartRest") as? Bool ?? true
         restSeconds = defaults.object(forKey: "restSeconds") as? Int ?? 120
+        phaseReminders = defaults.bool(forKey: "phaseReminders")
         bars = defaults.dictionary(forKey: "bars") as? [String: Double] ?? [:]
         plateSets = defaults.dictionary(forKey: "plates") as? [String: [Double]] ?? [:]
         steps = defaults.dictionary(forKey: "steps") as? [String: Double] ?? [:]
@@ -208,15 +215,64 @@ enum PlateCalculator {
         var remainder: Double
     }
 
+    /// Heaviest plates first. When that leaves a remainder but another mix of the same plates fits
+    /// exactly, such as 1.25 + 1.25 rather than 2 for 2.5 a side, the exact mix wins.
     static func perSide(total: Double, bar: Double, plates: [Double]) -> Result {
-        var side = max(total - bar, 0) / 2
+        let target = max(total - bar, 0) / 2
+        var side = target
         var loaded: [Double] = []
-        for plate in plates.sorted(by: >) where plate > 0 {
+        let owned = Array(Set(plates.filter { $0 > 0 })).sorted(by: >)
+        for plate in owned {
             while side + 0.0001 >= plate {
                 loaded.append(plate)
                 side -= plate
             }
         }
+        if side > 0.0001, let exact = fewestPlates(adding: target, from: owned) {
+            return Result(plates: exact, remainder: 0)
+        }
         return Result(plates: loaded, remainder: max(side, 0) * 2)
+    }
+
+    /// The fewest plates adding up to exactly `amount`, heaviest first, or nil when none do. Works
+    /// in hundredths divided by their greatest common divisor, which keeps the table small.
+    private static func fewestPlates(adding amount: Double, from plates: [Double]) -> [Double]? {
+        func hundredths(_ value: Double) -> Int? {
+            let scaled = (value * 100).rounded()
+            return abs(scaled - value * 100) < 0.01 ? Int(scaled) : nil
+        }
+        guard var goal = hundredths(amount) else { return nil }
+        var units = plates.compactMap(hundredths)
+        guard units.count == plates.count, !units.isEmpty else { return nil }
+        func gcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcd(b, a % b) }
+        let divisor = units.reduce(0, gcd)
+        guard divisor > 0, goal % divisor == 0 else { return nil }
+        goal /= divisor
+        units = units.map { $0 / divisor }
+
+        // fewest[a] is the least number of plates adding up to a; choice[a] the plate that got there.
+        var fewest = [Int](repeating: .max, count: goal + 1)
+        var choice = [Int](repeating: -1, count: goal + 1)
+        fewest[0] = 0
+        if goal > 0 {
+            for amount in 1...goal {
+                for (index, unit) in units.enumerated() where unit <= amount && fewest[amount - unit] != .max {
+                    // Plates are heaviest first, so a tie keeps the heavier plate.
+                    if fewest[amount - unit] + 1 < fewest[amount] {
+                        fewest[amount] = fewest[amount - unit] + 1
+                        choice[amount] = index
+                    }
+                }
+            }
+        }
+        guard fewest[goal] != .max else { return nil }
+        var result: [Double] = []
+        var remaining = goal
+        while remaining > 0 {
+            let index = choice[remaining]
+            result.append(plates[index])
+            remaining -= units[index]
+        }
+        return result.sorted(by: >)
     }
 }

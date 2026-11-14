@@ -4,9 +4,20 @@ import SwiftUI
 struct RootView: View {
     @Query(filter: #Predicate<Workout> { $0.finishedAt == nil }, sort: \Workout.startedAt)
     private var activeWorkouts: [Workout]
+    @Query(filter: #Predicate<Program> { $0.endedAt == nil }, sort: \Program.startedAt, order: .reverse)
+    private var activePrograms: [Program]
+    @Query(RootView.anyFinishedWorkout) private var finishedWorkouts: [Workout]
 
     @Environment(AppRouter.self) private var router
     @Environment(WorkoutSession.self) private var session
+    @Environment(AppSettings.self) private var settings
+
+    /// One finished workout at most: only whether there is any matters here.
+    private static var anyFinishedWorkout: FetchDescriptor<Workout> {
+        var descriptor = FetchDescriptor<Workout>(predicate: #Predicate { $0.finishedAt != nil })
+        descriptor.fetchLimit = 1
+        return descriptor
+    }
 
     var body: some View {
         @Bindable var router = router
@@ -40,6 +51,20 @@ struct RootView: View {
         // any tab, or start it without the Train tab ever loading.
         .sheet(item: $session.finishedWorkout) { workout in
             WorkoutSummaryView(workout: workout)
+        }
+        .fullScreenCover(item: $router.onboarding) { mode in
+            OnboardingView(mode: mode)
+        }
+        // A returning user whose history was still on its way from iCloud at launch: their
+        // workouts arriving means they never needed setup.
+        .onChange(of: finishedWorkouts.isEmpty) { _, isEmpty in
+            if !isEmpty, router.onboarding == .firstRun {
+                AppServices.onboarding.markCompleted()
+                router.onboarding = nil
+            }
+        }
+        .task(id: PhaseReminder.key(for: activePrograms.first, enabled: settings.phaseReminders)) {
+            await PhaseReminder.update(for: activePrograms.first, enabled: settings.phaseReminders)
         }
     }
 }
