@@ -284,7 +284,17 @@ struct EffortCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityText)
         .accessibilityHint(workout.isRated ? "Edits the rating" : "Rates the workout")
+    }
+
+    private var accessibilityText: String {
+        guard let effort = workout.effort else { return "Effort, not rated" }
+        var parts = ["Effort \(effort) of 10, \(SessionEffort.label(for: effort))"]
+        if let load = workout.sessionLoad { parts.append("load \(load.formatted())") }
+        if !workout.feelings.isEmpty { parts.append(workout.feelings.map(\.title).joined(separator: ", ")) }
+        if let note = workout.note { parts.append(note) }
+        return parts.joined(separator: ". ")
     }
 
     private func rated(_ effort: Int) -> some View {
