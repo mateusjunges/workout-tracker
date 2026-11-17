@@ -212,9 +212,19 @@ private struct WorkoutRow: View {
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(Theme.accentMuted)
             }
-            Text("\(workout.startedAt.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))) · \(Duration.seconds(workout.duration).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))) · \(workout.doneSets.count) sets")
-                .font(.subheadline)
-                .foregroundStyle(Theme.secondaryText)
+            HStack(alignment: .firstTextBaseline) {
+                Text("\(workout.startedAt.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))) · \(Duration.seconds(workout.duration).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))) · \(workout.doneSets.count) sets")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondaryText)
+                if let effort = workout.effort {
+                    Spacer(minLength: 8)
+                    Text("Effort \(effort)")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(Theme.secondaryText)
+                        .fixedSize()
+                        .accessibilityLabel("Effort \(effort), \(SessionEffort.label(for: effort))")
+                }
+            }
             Text(workout.sortedEntries.compactMap(\.exercise?.name).joined(separator: ", "))
                 .font(.footnote)
                 .foregroundStyle(Theme.tertiaryText)
@@ -236,6 +246,7 @@ struct WorkoutDetailView: View {
     private var activeWorkouts: [Workout]
 
     @State private var editingSet: WorkoutSet?
+    @State private var ratingWorkout: Workout?
     @State private var showingDelete = false
     @State private var showingBusy = false
 
@@ -256,6 +267,8 @@ struct WorkoutDetailView: View {
                     StatTile(title: "Volume", value: settings.volume(workout.volumeKg))
                     StatTile(title: "Sets", value: "\(workout.doneSets.count)")
                 }
+
+                EffortCard(workout: workout) { ratingWorkout = workout }
 
                 ForEach(SetGroups.runs(workout.sortedEntries), id: \.first?.persistentModelID) { run in
                     VStack(alignment: .leading, spacing: 0) {
@@ -297,6 +310,9 @@ struct WorkoutDetailView: View {
                     set.reps = reps
                 }
             )
+        }
+        .sheet(item: $ratingWorkout) { workout in
+            EffortSheet(workout: workout)
         }
         .confirmationDialog("Delete this workout?", isPresented: $showingDelete, titleVisibility: .visible) {
             Button("Delete workout", role: .destructive) {
