@@ -281,7 +281,16 @@ enum SeedData {
                         set.entry = entry
                     }
                 }
-                workout.finishedAt = start.addingTimeInterval(Double(50 + dayIndex % 20) * 60)
+                let finishedAt = start.addingTimeInterval(Double(50 + dayIndex % 20) * 60)
+                workout.finishedAt = finishedAt
+                // Most sessions rated, heavier phases feeling harder, and a few left without a rating.
+                if dayIndex % 7 != 3 {
+                    let base = phase.reps <= 8 ? 7 : 6
+                    workout.effort = base + [0, 1, 0, 2, -1][dayIndex % 5]
+                    workout.effortRatedAt = finishedAt.addingTimeInterval(15 * 60)
+                    let feelings: [[SessionFeeling]] = [[.strong], [], [.pump], [.lowEnergy, .poorSleep], [], [.sore]]
+                    workout.feelings = feelings[dayIndex % feelings.count]
+                }
             }
         }
     }
