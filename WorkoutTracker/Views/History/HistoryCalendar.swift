@@ -14,24 +14,31 @@ struct HistoryCalendar: View {
     let range: ClosedRange<Date>
 
     private let calendar = Calendar.current
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
 
     var body: some View {
         VStack(spacing: 12) {
             header
-            LazyVGrid(columns: columns, spacing: 6) {
-                ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
-                    Text(symbol)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.tertiaryText)
-                        .frame(maxWidth: .infinity)
-                        .accessibilityHidden(true)
+            // Not a lazy grid: inside a list row, a lazy grid can measure five weeks on one pass and
+            // six on the next, and the list keeps resizing the row until UIKit stops the app.
+            Grid(horizontalSpacing: 0, verticalSpacing: 6) {
+                GridRow {
+                    ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
+                        Text(symbol)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.tertiaryText)
+                            .frame(maxWidth: .infinity)
+                            .accessibilityHidden(true)
+                    }
                 }
-                ForEach(Array(cells.enumerated()), id: \.offset) { _, date in
-                    if let date {
-                        dayCell(date)
-                    } else {
-                        Color.clear.frame(height: 44)
+                ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
+                    GridRow {
+                        ForEach(Array(week.enumerated()), id: \.offset) { _, date in
+                            if let date {
+                                dayCell(date)
+                            } else {
+                                Color.clear.frame(maxWidth: .infinity).frame(height: 44)
+                            }
+                        }
                     }
                 }
             }
@@ -146,6 +153,13 @@ struct HistoryCalendar: View {
         return Array(repeating: nil, count: leading) + days.map { day in
             calendar.date(byAdding: .day, value: day - 1, to: month).map(calendar.startOfDay)
         }
+    }
+
+    /// The cells in rows of seven, the last one padded to a full week.
+    private var weeks: [[Date?]] {
+        let cells = cells
+        let padded = cells + Array(repeating: nil, count: (7 - cells.count % 7) % 7)
+        return stride(from: 0, to: padded.count, by: 7).map { Array(padded[$0..<$0 + 7]) }
     }
 
     private func step(_ months: Int) {
