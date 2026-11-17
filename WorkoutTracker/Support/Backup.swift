@@ -144,9 +144,16 @@ struct Backup: Codable {
 
         var message: String {
             guard exercises + phases + programs + routines + workouts > 0 else {
-                return "Everything in this backup is already on this device."
+                return String(localized: "Everything in this backup is already on this device.", bundle: .app, locale: .app)
             }
-            return "Added \(workouts) workouts, \(programs) programs, \(routines) days, \(phases) phases and \(exercises) exercises."
+            var added: [String] = []
+            if workouts > 0 { added.append(counted(workouts, .workouts)) }
+            if programs > 0 { added.append(String(localized: "\(programs) programs", bundle: .app, locale: .app)) }
+            if routines > 0 { added.append(counted(routines, .days)) }
+            if phases > 0 { added.append(String(localized: "\(phases) phases", bundle: .app, locale: .app)) }
+            if exercises > 0 { added.append(counted(exercises, .exercises)) }
+            let list = added.formatted(.list(type: .and).locale(.app))
+            return String(localized: "Added \(list).", bundle: .app, locale: .app, comment: "After importing a backup, followed by what was added, such as 3 workouts and 1 program")
         }
     }
 
@@ -156,7 +163,7 @@ struct Backup: Codable {
         var errorDescription: String? {
             switch self {
             case .unsupportedVersion(let version):
-                return "This backup was made by a newer version of the app (format \(version))."
+                return String(localized: "This backup was made by a newer version of the app (format \(version)).", bundle: .app, locale: .app)
             }
         }
     }

@@ -90,9 +90,9 @@ struct PhasePickerSheet: View {
                 Image(systemName: isDone ? "checkmark.circle.fill" : isCurrent ? "largecircle.fill.circle" : "circle")
                     .foregroundStyle(isDone || isCurrent ? Theme.accent : Theme.tertiaryText)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(step.phase?.name ?? "Phase")
+                    Text(step.phase?.displayName ?? String(localized: "Phase", bundle: .app, locale: .app))
                         .foregroundStyle(isDone ? Theme.secondaryText : .white)
-                    Text("\(step.phase?.scheme ?? "") · \(counted(step.weeks, "week"))")
+                    Text("\(step.phase?.scheme ?? "") · \(counted(step.weeks, .weeks))")
                         .font(.caption)
                         .foregroundStyle(Theme.secondaryText)
                 }
@@ -116,7 +116,7 @@ struct PhasePickerSheet: View {
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(phase.name)
+                    Text(phase.displayName)
                         .foregroundStyle(.white)
                     Text("\(phase.scheme) by default")
                         .font(.caption)
@@ -165,7 +165,7 @@ struct PhaseFormSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
-            .navigationTitle(phase == nil ? "New phase" : "Edit phase")
+            .navigationTitle(phase == nil ? Text("New phase") : Text("Edit phase"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -179,7 +179,7 @@ struct PhaseFormSheet: View {
             .onAppear {
                 guard !loaded, let phase else { return }
                 loaded = true
-                name = phase.name
+                name = phase.displayName
                 sets = phase.sets
                 reps = phase.reps
             }
@@ -190,7 +190,8 @@ struct PhaseFormSheet: View {
     private func save() {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         if let phase {
-            phase.name = trimmed
+            let edited = BuiltInName.edited(trimmed, stored: phase.name)
+            if edited != phase.name { phase.name = edited }
             phase.sets = sets
             phase.reps = reps
         } else {

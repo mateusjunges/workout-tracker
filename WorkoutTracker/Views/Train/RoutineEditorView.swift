@@ -36,7 +36,7 @@ struct RoutineEditorView: View {
     var body: some View {
         List {
             Section {
-                TextField("Day name, like Chest", text: $routine.name)
+                TextField("Day name, like Chest", text: nameBinding)
                     .font(.title3.weight(.semibold))
                     .focused($nameFocused)
                     .listRowBackground(Theme.card)
@@ -46,7 +46,7 @@ struct RoutineEditorView: View {
                 Section {
                     Picker("Phase", selection: Binding(get: { phase?.persistentModelID }, set: { phaseID = $0 })) {
                         ForEach(availablePhases) { phase in
-                            Text(phase.name).tag(Optional(phase.persistentModelID))
+                            Text(phase.displayName).tag(Optional(phase.persistentModelID))
                         }
                     }
                     .pickerStyle(.segmented)
@@ -54,14 +54,14 @@ struct RoutineEditorView: View {
                     .listRowInsets(EdgeInsets())
                 } footer: {
                     if let phase {
-                        Text("Sets and reps for the \(phase.name.lowercased()) phase. Exercises follow its default of \(phase.scheme) unless you change them here.")
+                        Text("Sets and reps for the \(phase.displayName.lowercased()) phase. Exercises follow its default of \(phase.scheme) unless you change them here.")
                     }
                 }
             } else if let phase {
                 Section {
                     EmptyView()
                 } footer: {
-                    Text("Sets and reps for the \(phase.name.lowercased()) phase, the only phase in this program's plan. Exercises follow its default of \(phase.scheme) unless you change them here.")
+                    Text("Sets and reps for the \(phase.displayName.lowercased()) phase, the only phase in this program's plan. Exercises follow its default of \(phase.scheme) unless you change them here.")
                 }
             }
 
@@ -125,7 +125,7 @@ struct RoutineEditorView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)
-        .navigationTitle(routine.name.isEmpty ? "New day" : routine.name)
+        .navigationTitle(routine.name.isEmpty ? Text("New day") : Text(routine.displayName))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
@@ -165,7 +165,8 @@ struct RoutineEditorView: View {
         }
         .sheet(item: $replacing) { item in
             ExercisePickerView(
-                title: "Replace \(item.exercise?.name ?? "exercise")",
+                title: item.exercise.map { String(localized: "Replace \($0.displayName)", bundle: .app, locale: .app) }
+                    ?? String(localized: "Replace exercise", bundle: .app, locale: .app),
                 singleSelection: true,
                 muscle: item.exercise?.muscle
             ) { exercises in
@@ -178,6 +179,17 @@ struct RoutineEditorView: View {
             if routine.name.isEmpty && routine.sortedItems.isEmpty { nameFocused = true }
         }
         .onDisappear(perform: cleanUp)
+    }
+
+    /// The day's name in the app's language. A built-in name left as it was stays stored in English,
+    /// so it keeps following the language.
+    private var nameBinding: Binding<String> {
+        Binding(
+            get: { routine.name.isEmpty ? "" : BuiltInName.localized(routine.name) },
+            set: { text in
+                if text != BuiltInName.localized(routine.name) { routine.name = text }
+            }
+        )
     }
 
     /// Stores an override for the selected phase, or removes it when the values match the default.
@@ -220,7 +232,7 @@ struct RoutineEditorView: View {
         if name.isEmpty && routine.sortedItems.isEmpty {
             context.delete(routine)
         } else if name.isEmpty {
-            routine.name = "Untitled day"
+            routine.name = String(localized: "Untitled day", bundle: .app, locale: .app)
         } else if name != routine.name {
             routine.name = name
         }
@@ -244,7 +256,7 @@ private struct RoutineItemRow: View {
             HStack(spacing: 8) {
                 Button(action: onReplace) {
                     HStack(spacing: 6) {
-                        Text(item.exercise?.name ?? "Exercise")
+                        Text(item.exercise?.displayName ?? String(localized: "Exercise", bundle: .app, locale: .app))
                             .font(.body.weight(.semibold))
                             .foregroundStyle(.white)
                         Image(systemName: "arrow.triangle.2.circlepath")
@@ -253,7 +265,7 @@ private struct RoutineItemRow: View {
                     }
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel("Replace \(item.exercise?.name ?? "exercise")")
+                .accessibilityLabel(item.exercise.map { Text("Replace \($0.displayName)") } ?? Text("Replace exercise"))
                 if let groupName {
                     Text(groupName)
                         .font(.caption2.weight(.bold))
@@ -265,7 +277,8 @@ private struct RoutineItemRow: View {
                     Button {
                         onTargetsChange(phase.sets, phase.reps)
                     } label: {
-                        Label("Custom", systemImage: "arrow.uturn.backward")
+                        // Its own key: "Custom" also names a made up phase, which is feminine in Portuguese.
+                        Label(String(localized: "Custom (targets)", defaultValue: "Custom", bundle: .app, locale: .app), systemImage: "arrow.uturn.backward")
                             .font(.caption2.weight(.bold))
                             .textCase(.uppercase)
                             .foregroundStyle(Theme.secondaryText)
@@ -276,8 +289,8 @@ private struct RoutineItemRow: View {
             }
             let targets = item.targets(for: phase)
             HStack(spacing: 12) {
-                counter("sets", value: Binding(get: { targets.sets }, set: { onTargetsChange($0, targets.reps) }), range: 1...20)
-                counter("reps", value: Binding(get: { targets.reps }, set: { onTargetsChange(targets.sets, $0) }), range: 1...100)
+                counter(.sets, value: Binding(get: { targets.sets }, set: { onTargetsChange($0, targets.reps) }), range: 1...20)
+                counter(.reps, value: Binding(get: { targets.reps }, set: { onTargetsChange(targets.sets, $0) }), range: 1...100)
                 Spacer(minLength: 0)
                 if canPair {
                     Button(action: onToggleLink) {
@@ -288,7 +301,7 @@ private struct RoutineItemRow: View {
                             .background(isPairedWithNext ? Theme.accent : Theme.raised, in: Capsule())
                     }
                     .buttonStyle(.borderless)
-                    .accessibilityLabel(isPairedWithNext ? "Unpair from next exercise" : "Pair with next exercise")
+                    .accessibilityLabel(isPairedWithNext ? Text("Unpair from next exercise") : Text("Pair with next exercise"))
                 }
             }
             restMenu
@@ -317,16 +330,24 @@ private struct RoutineItemRow: View {
         .accessibilityLabel("Rest time")
     }
 
-    private func counter(_ label: String, value: Binding<Int>, range: ClosedRange<Int>) -> some View {
-        HStack(spacing: 0) {
+    private enum CounterUnit { case sets, reps }
+
+    private func counter(_ unit: CounterUnit, value: Binding<Int>, range: ClosedRange<Int>) -> some View {
+        let count = value.wrappedValue
+        return HStack(spacing: 0) {
             Button {
                 value.wrappedValue = max(value.wrappedValue - 1, range.lowerBound)
             } label: {
                 Image(systemName: "minus").frame(width: 34, height: 32)
             }
-            Text("\(value.wrappedValue) \(label)")
-                .font(.subheadline.monospacedDigit())
-                .frame(minWidth: 64)
+            Group {
+                switch unit {
+                case .sets: Text("\(count) sets")
+                case .reps: Text("\(count) reps")
+                }
+            }
+            .font(.subheadline.monospacedDigit())
+            .frame(minWidth: 64)
             Button {
                 value.wrappedValue = min(value.wrappedValue + 1, range.upperBound)
             } label: {

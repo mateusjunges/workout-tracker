@@ -75,9 +75,11 @@ private struct WatchSetPage: View {
                     .foregroundStyle(Theme.accent)
                 Text("All sets done")
                     .font(.headline)
+                    .multilineTextAlignment(.center)
                 Text("Swipe right to finish.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
         }
     }
@@ -87,13 +89,15 @@ private struct WatchSetPage: View {
         let usesWeight = equipment != .bodyweight
         return VStack(spacing: 6) {
             VStack(spacing: 1) {
-                Text(entry.exercise?.name ?? "Exercise")
+                Text(verbatim: exerciseName(entry))
                     .font(.headline)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                Text(position(of: set, in: entry))
+                Text(verbatim: position(of: set, in: entry))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -105,17 +109,19 @@ private struct WatchSetPage: View {
                     Text(settings.unit.rawValue)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                    Text("×")
+                    Text(verbatim: "×")
                         .foregroundStyle(.secondary)
                 }
-                Text("\(set.reps)")
+                Text(verbatim: "\(set.reps)")
                     .font(.system(.title, design: .rounded).weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(usesWeight ? .white : Theme.accent)
                 if !usesWeight {
-                    Text(set.weightKg > 0 ? "reps · BW +\(settings.weight(set.weightKg))" : "reps")
+                    (set.weightKg > 0 ? Text("reps · \(settings.load(set.weightKg, equipment: .bodyweight))") : Text("reps"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
             }
             .focusable()
@@ -135,7 +141,7 @@ private struct WatchSetPage: View {
                 applyCrown(value, to: set, usesWeight: usesWeight)
             }
             .accessibilityElement(children: .combine)
-            .accessibilityHint(usesWeight ? "Turn the Digital Crown to change the weight." : "Turn the Digital Crown to change the reps.")
+            .accessibilityHint(usesWeight ? Text("Turn the Digital Crown to change the weight.") : Text("Turn the Digital Crown to change the reps."))
 
             if equipment == .barbell, let plates = settings.plateText(forKg: set.weightKg) {
                 Text(plates)
@@ -188,13 +194,17 @@ private struct WatchSetPage: View {
 
     private func position(of set: WorkoutSet, in entry: WorkoutEntry) -> String {
         let number = (entry.sortedSets.firstIndex { $0 === set } ?? 0) + 1
-        let text = "Set \(number) of \(entry.sortedSets.count)"
+        let text = String(localized: "Set \(number) of \(entry.sortedSets.count)", bundle: .app, locale: .app)
         let group = SetGroups.group(containing: entry, in: workout.sortedEntries)
         return group.count > 1 ? "\(SetGroups.name(forCount: group.count)) · \(text)" : text
     }
 
+    private func exerciseName(_ entry: WorkoutEntry) -> String {
+        entry.exercise?.displayName ?? String(localized: "Exercise", bundle: .app, locale: .app)
+    }
+
     private func description(of set: WorkoutSet, in entry: WorkoutEntry) -> String {
-        let name = entry.exercise?.name ?? "Exercise"
+        let name = exerciseName(entry)
         return "\(name) · \(settings.setText(weightKg: set.weightKg, reps: set.reps, equipment: entry.exercise?.equipment))"
     }
 }
@@ -220,14 +230,14 @@ private struct WatchRestView: View {
                         Text("Rest")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
-                        Text(Duration.seconds(remaining.rounded(.up)).formatted(.time(pattern: .minuteSecond)))
+                        Text(Duration.seconds(remaining.rounded(.up)).formatted(.time(pattern: .minuteSecond).locale(.app)))
                             .font(.system(.title2, design: .rounded).weight(.semibold))
                             .monospacedDigit()
                     }
                 }
                 .frame(maxHeight: 96)
 
-                Text(nextSet)
+                Text(verbatim: nextSet)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -263,8 +273,9 @@ private struct WatchExercisesPage: View {
                 onSelect()
             } label: {
                 HStack {
-                    Text(entry.exercise?.name ?? "Exercise")
-                        .lineLimit(2)
+                    Text(verbatim: entry.exercise?.displayName ?? String(localized: "Exercise", bundle: .app, locale: .app))
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.85)
                     Spacer(minLength: 4)
                     let done = entry.doneSets.count
                     let total = entry.sortedSets.count
@@ -272,7 +283,7 @@ private struct WatchExercisesPage: View {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(Theme.accent)
                     } else {
-                        Text("\(done)/\(total)")
+                        Text(verbatim: "\(done)/\(total)")
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
                     }
@@ -299,7 +310,7 @@ private struct WatchControlsPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text(workout.name)
+                Text(verbatim: workout.displayName)
                     .font(.headline)
                 Text(workout.startedAt, style: .timer)
                     .font(.system(.title2, design: .rounded).weight(.semibold))
@@ -329,7 +340,7 @@ private struct WatchControlsPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .confirmationDialog(
-            workout.doneSets.isEmpty ? "Nothing logged yet" : "Finish workout?",
+            workout.doneSets.isEmpty ? Text("Nothing logged yet") : Text("Finish workout?"),
             isPresented: $confirmingFinish
         ) {
             if workout.doneSets.isEmpty {

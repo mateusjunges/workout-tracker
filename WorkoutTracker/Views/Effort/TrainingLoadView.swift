@@ -17,9 +17,9 @@ struct TrainingLoadView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .top, spacing: 12) {
-                    stat("This week", (load.current?.load ?? 0).formatted())
-                    stat("Weekly avg", load.recentAverage?.formatted() ?? "–")
-                    stat("Avg effort", load.recentAverageEffort.map { $0.formatted(.number.precision(.fractionLength(1))) } ?? "–")
+                    stat("This week", (load.current?.load ?? 0).formatted(.number.locale(.app)))
+                    stat("Weekly avg", load.recentAverage?.formatted(.number.locale(.app)) ?? "–")
+                    stat("Avg effort", load.recentAverageEffort.map { $0.formatted(.number.precision(.fractionLength(1)).locale(.app)) } ?? "–")
                 }
                 .padding(20)
                 .card(radius: 24)
@@ -51,20 +51,22 @@ struct TrainingLoadView: View {
         }
     }
 
-    private func stat(_ title: String, _ value: String) -> some View {
+    private func stat(_ title: LocalizedStringKey, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
+            // Wraps rather than truncating "Média semanal" in a third of a small iPhone.
             Text(title)
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText)
-                .lineLimit(1)
+                .lineLimit(2)
                 .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
             Text(value)
                 .font(.title2.weight(.semibold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .combine)
     }
 
@@ -111,10 +113,10 @@ struct TrainingLoadView: View {
     }
 
     private func caption(for week: TrainingLoad.Week?, hasAverage: Bool) -> String {
-        var parts = ["Effort × minutes, added up per week."]
-        if hasAverage { parts.append("The dashed line is the 4-week average.") }
+        var parts = [String(localized: "Effort × minutes, added up per week.", bundle: .app, locale: .app)]
+        if hasAverage { parts.append(String(localized: "The dashed line is the 4-week average.", bundle: .app, locale: .app)) }
         if let week, week.ratedSessions < week.sessions {
-            parts.append("\(week.ratedSessions) of \(counted(week.sessions, "workout")) this week rated.")
+            parts.append(String(localized: "\(week.ratedSessions) of \(counted(week.sessions, .workouts)) this week rated.", bundle: .app, locale: .app))
         }
         return parts.joined(separator: " ")
     }
@@ -229,9 +231,9 @@ private struct SessionLoadRow: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(workout.name)
+                Text(workout.displayName)
                     .lineLimit(1)
-                Text("\(workout.startedAt.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))) · \(workout.durationText)")
+                Text("\(workout.startedAt, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated)) · \(workout.durationText)")
                     .font(.caption)
                     .foregroundStyle(Theme.secondaryText)
             }
@@ -241,7 +243,7 @@ private struct SessionLoadRow: View {
                     Text("Effort \(effort)")
                         .fontWeight(.semibold)
                     if let load = workout.sessionLoad {
-                        Text("\(load.formatted()) load")
+                        Text("\(load, format: .number) load")
                             .font(.caption)
                             .foregroundStyle(Theme.secondaryText)
                     }
@@ -254,7 +256,7 @@ private struct SessionLoadRow: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityHint(workout.isRated ? "Edits the rating" : "Rates the workout")
+        .accessibilityHint(workout.isRated ? Text("Edits the rating") : Text("Rates the workout"))
     }
 }
 
@@ -280,8 +282,11 @@ struct TrainingLoadRow: View {
     }
 
     private func subtitle(_ load: TrainingLoad) -> String {
-        guard load.weeks.contains(where: { $0.ratedSessions > 0 }) else { return "Rate workouts to see it" }
-        return "\((load.current?.load ?? 0).formatted()) this week"
+        guard load.weeks.contains(where: { $0.ratedSessions > 0 }) else {
+            return String(localized: "Rate workouts to see it", bundle: .app, locale: .app)
+        }
+        let current = (load.current?.load ?? 0).formatted(.number.locale(.app))
+        return String(localized: "\(current) this week", bundle: .app, locale: .app, comment: "Training load of the current week, such as 1,240 this week")
     }
 
     private func sparkline(_ weeks: [TrainingLoad.Week]) -> some View {

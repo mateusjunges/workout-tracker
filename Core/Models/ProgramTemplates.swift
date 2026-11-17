@@ -29,21 +29,21 @@ enum ProgramTemplate: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .fullBody: String(localized: "Full body")
-        case .upperLower: String(localized: "Upper / Lower")
-        case .pushPullLegs: String(localized: "Push / Pull / Legs")
-        case .pushPullLegsUpperLower: String(localized: "Push / Pull / Legs + Upper / Lower")
-        case .oneMusclePerDay: String(localized: "One muscle group a day")
+        case .fullBody: String(localized: "Full body", bundle: .app, locale: .app)
+        case .upperLower: String(localized: "Upper / Lower", bundle: .app, locale: .app)
+        case .pushPullLegs: String(localized: "Push / Pull / Legs", bundle: .app, locale: .app)
+        case .pushPullLegsUpperLower: String(localized: "Push / Pull / Legs + Upper / Lower", bundle: .app, locale: .app)
+        case .oneMusclePerDay: String(localized: "One muscle group a day", bundle: .app, locale: .app)
         }
     }
 
     var summary: String {
         switch self {
-        case .fullBody: String(localized: "Every muscle each session. Great with fewer days.")
-        case .upperLower: String(localized: "Alternate upper and lower body days.")
-        case .pushPullLegs: String(localized: "Pressing, pulling and leg days in rotation.")
-        case .pushPullLegsUpperLower: String(localized: "Three focused days, then upper and lower.")
-        case .oneMusclePerDay: String(localized: "A classic split with one focus per day.")
+        case .fullBody: String(localized: "Every muscle each session. Great with fewer days.", bundle: .app, locale: .app)
+        case .upperLower: String(localized: "Alternate upper and lower body days.", bundle: .app, locale: .app)
+        case .pushPullLegs: String(localized: "Pressing, pulling and leg days in rotation.", bundle: .app, locale: .app)
+        case .pushPullLegsUpperLower: String(localized: "Three focused days, then upper and lower.", bundle: .app, locale: .app)
+        case .oneMusclePerDay: String(localized: "A classic split with one focus per day.", bundle: .app, locale: .app)
         }
     }
 

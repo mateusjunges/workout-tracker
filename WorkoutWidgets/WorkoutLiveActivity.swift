@@ -7,71 +7,89 @@ struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
             LockScreenView(context: context)
+                .locale(of: context.state.language)
                 .activityBackgroundTint(Color(white: 0.07))
                 .activitySystemActionForegroundColor(Theme.accent)
         } dynamicIsland: { context in
             let state = context.state
             let rest = RestWindow(state: state, isStale: context.isStale)
+            // The labels follow the app's language, which the system may not run the extension in.
+            let language = state.language
 
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(state.exerciseName)
+                        Text(verbatim: state.exerciseName)
                             .font(.headline)
                             .lineLimit(1)
-                        Text(state.detail)
+                        Text(verbatim: state.detail)
                             .font(.caption)
                             .foregroundStyle(Theme.secondaryText)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                     .padding(.leading, 4)
+                    .locale(of: language)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if let rest {
-                        RestPill(rest: rest)
-                    } else {
-                        Text(context.attributes.startedAt, style: .timer)
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(Theme.secondaryText)
-                            .multilineTextAlignment(.trailing)
-                            .frame(maxWidth: 64)
+                    Group {
+                        if let rest {
+                            RestPill(rest: rest)
+                        } else {
+                            Text(context.attributes.startedAt, style: .timer)
+                                .font(.subheadline.monospacedDigit())
+                                .foregroundStyle(Theme.secondaryText)
+                                .multilineTextAlignment(.trailing)
+                                .frame(maxWidth: 64)
+                        }
                     }
+                    .locale(of: language)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    if state.allDone {
-                        AllDoneView(canFinish: state.doneSets > 0)
-                    } else {
-                        VStack(alignment: .leading, spacing: 10) {
-                            SetSummary(state: state, size: 26)
-                            Controls(unit: state.unit)
+                    Group {
+                        if state.allDone {
+                            AllDoneView(canFinish: state.doneSets > 0)
+                        } else {
+                            VStack(alignment: .leading, spacing: 10) {
+                                SetSummary(state: state, size: 26)
+                                Controls(unit: state.unit)
+                            }
+                            .padding(.top, 4)
                         }
-                        .padding(.top, 4)
                     }
+                    .locale(of: language)
                 }
             } compactLeading: {
                 Image(systemName: "dumbbell.fill")
                     .foregroundStyle(Theme.accent)
+                    .locale(of: language)
             } compactTrailing: {
-                if let rest {
-                    Text(timerInterval: rest.start...rest.end, countsDown: true)
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.accent)
-                        .frame(width: 42)
-                } else {
-                    Text("\(state.doneSets)/\(state.totalSets)")
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.accent)
+                Group {
+                    if let rest {
+                        Text(timerInterval: rest.start...rest.end, countsDown: true)
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.accent)
+                            .frame(width: 42)
+                    } else {
+                        Text(verbatim: "\(state.doneSets)/\(state.totalSets)")
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.accent)
+                    }
                 }
+                .locale(of: language)
             } minimal: {
-                if let rest {
-                    Text(timerInterval: rest.start...rest.end, countsDown: true)
-                        .monospacedDigit()
-                        .font(.caption2)
-                        .foregroundStyle(Theme.accent)
-                } else {
-                    Image(systemName: "dumbbell.fill")
-                        .foregroundStyle(Theme.accent)
+                Group {
+                    if let rest {
+                        Text(timerInterval: rest.start...rest.end, countsDown: true)
+                            .monospacedDigit()
+                            .font(.caption2)
+                            .foregroundStyle(Theme.accent)
+                    } else {
+                        Image(systemName: "dumbbell.fill")
+                            .foregroundStyle(Theme.accent)
+                    }
                 }
+                .locale(of: language)
             }
             .keylineTint(Theme.accent)
         }
@@ -109,14 +127,15 @@ private struct LockScreenView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(state.allDone ? state.workoutName : state.exerciseName)
+                    Text(verbatim: state.allDone ? state.workoutName : state.exerciseName)
                         .font(.headline)
                         .foregroundStyle(.white)
                         .lineLimit(1)
-                    Text(state.allDone ? "\(state.doneSets) sets logged" : state.detail)
+                    (state.allDone ? Text("\(state.doneSets) sets logged") : Text(verbatim: state.detail))
                         .font(.caption)
                         .foregroundStyle(Theme.secondaryText)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 8)
                 if let rest {
@@ -160,7 +179,7 @@ private struct SetSummary: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("\(Text(state.load)) \(Text("×").foregroundStyle(Theme.secondaryText)) \(Text("\(state.reps)"))")
+            Text("\(Text(verbatim: state.load)) \(Text(verbatim: "×").foregroundStyle(Theme.secondaryText)) \(Text(verbatim: "\(state.reps)"))")
                 .font(.system(size: size, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(.white)
@@ -168,7 +187,7 @@ private struct SetSummary: View {
                 .minimumScaleFactor(0.7)
             Spacer(minLength: 4)
             if let plates = state.plates {
-                Text(plates)
+                Text(verbatim: plates)
                     .font(.caption)
                     .monospacedDigit()
                     .foregroundStyle(Theme.tertiaryText)
@@ -183,8 +202,8 @@ private struct Controls: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Stepper(title: unit, minus: AdjustWeightIntent(steps: -1), plus: AdjustWeightIntent(steps: 1))
-            Stepper(title: "reps", minus: AdjustRepsIntent(delta: -1), plus: AdjustRepsIntent(delta: 1))
+            Stepper(title: Text(verbatim: unit), minus: AdjustWeightIntent(steps: -1), plus: AdjustWeightIntent(steps: 1))
+            Stepper(title: Text("reps"), minus: AdjustRepsIntent(delta: -1), plus: AdjustRepsIntent(delta: 1))
             Spacer(minLength: 0)
             ActionButton(title: "Log", systemImage: "checkmark", intent: LogSetIntent())
         }
@@ -201,6 +220,8 @@ private struct ActionButton<Intent: AppIntent>: View {
             HStack(spacing: 6) {
                 Image(systemName: systemImage)
                 Text(title)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             .font(.subheadline.weight(.bold))
             .foregroundStyle(.black)
@@ -213,7 +234,7 @@ private struct ActionButton<Intent: AppIntent>: View {
 }
 
 private struct Stepper<Minus: AppIntent, Plus: AppIntent>: View {
-    let title: String
+    let title: Text
     let minus: Minus
     let plus: Plus
 
@@ -224,7 +245,7 @@ private struct Stepper<Minus: AppIntent, Plus: AppIntent>: View {
                     .frame(width: 30, height: 38)
             }
             .buttonStyle(.plain)
-            Text(title)
+            title
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Theme.secondaryText)
                 .fixedSize()
@@ -273,14 +294,14 @@ private struct AllDoneView: View {
                 .font(.title2)
                 .foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: 1) {
-                Text(canFinish ? "All planned sets done" : "No sets yet")
+                (canFinish ? Text("All planned sets done") : Text("No sets yet"))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
-                Text(canFinish ? "Open the app to add more" : "Open the app to add exercises")
+                (canFinish ? Text("Open the app to add more") : Text("Open the app to add exercises"))
                     .font(.caption)
                     .foregroundStyle(Theme.secondaryText)
             }
-            .lineLimit(1)
+            .lineLimit(2)
             .minimumScaleFactor(0.8)
             if canFinish {
                 Spacer(minLength: 4)
@@ -305,14 +326,14 @@ private struct RecapView: View {
                     Text("Workout complete")
                         .font(.caption)
                         .foregroundStyle(Theme.secondaryText)
-                    Text(state.workoutName)
+                    Text(verbatim: state.workoutName)
                         .font(.headline)
                         .foregroundStyle(.white)
                 }
                 .lineLimit(1)
                 Spacer(minLength: 8)
                 if recap.records > 0 {
-                    Label("\(recap.records) PR\(recap.records == 1 ? "" : "s")", systemImage: "trophy.fill")
+                    Label("\(recap.records) PRs", systemImage: "trophy.fill")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Theme.accent)
                 }
@@ -327,7 +348,7 @@ private struct RecapView: View {
 
     private func stat(_ title: LocalizedStringKey, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(value)
+            Text(verbatim: value)
                 .font(.title3.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(.white)

@@ -83,9 +83,9 @@ enum SetGroups {
 
     static func name(forCount count: Int) -> String {
         switch count {
-        case 2: return "Biset"
-        case 3: return "Triset"
-        default: return "Giant set"
+        case 2: return String(localized: "Biset", bundle: .app, locale: .app, comment: "Two exercises done back to back")
+        case 3: return String(localized: "Triset", bundle: .app, locale: .app, comment: "Three exercises done back to back")
+        default: return String(localized: "Giant set", bundle: .app, locale: .app, comment: "Four or more exercises done back to back")
         }
     }
 

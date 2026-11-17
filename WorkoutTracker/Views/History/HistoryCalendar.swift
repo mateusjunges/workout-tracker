@@ -13,7 +13,12 @@ struct HistoryCalendar: View {
     /// The earliest and latest months the arrows can reach.
     let range: ClosedRange<Date>
 
-    private let calendar = Calendar.current
+    /// The current calendar in the app's language, for the weekday initials and the first day of the week.
+    private var calendar: Calendar {
+        var calendar = Calendar.current
+        calendar.locale = .app
+        return calendar
+    }
 
     var body: some View {
         VStack(spacing: 12) {
@@ -53,13 +58,13 @@ struct HistoryCalendar: View {
                 // Toggles rather than a picker: a menu drops a picker item's subtitle.
                 ForEach(months, id: \.0) { item, count in
                     Toggle(isOn: Binding(get: { item == month }, set: { _ in show(month: item) })) {
-                        Text(item.formatted(.dateTime.month(.wide).year()))
-                        Text(counted(count, "workout"))
+                        Text(item, format: .dateTime.month(.wide).year())
+                        Text(counted(count, .workouts))
                     }
                 }
             } label: {
                 HStack(spacing: 4) {
-                    Text(month.formatted(.dateTime.month(.wide).year()))
+                    Text(month, format: .dateTime.month(.wide).year())
                         .font(.headline)
                         .foregroundStyle(.white)
                     Image(systemName: "chevron.down")
@@ -69,7 +74,7 @@ struct HistoryCalendar: View {
                 .contentShape(Rectangle())
             }
             .disabled(months.isEmpty)
-            .accessibilityLabel("Month, \(month.formatted(.dateTime.month(.wide).year()))")
+            .accessibilityLabel("Month, \(month, format: .dateTime.month(.wide).year())")
 
             Spacer()
 
@@ -99,7 +104,7 @@ struct HistoryCalendar: View {
             day = isSelected ? nil : date
         } label: {
             VStack(spacing: 3) {
-                Text(date.formatted(.dateTime.day()))
+                Text(date, format: .dateTime.day())
                     .font(.body.monospacedDigit().weight(count > 0 || isToday ? .semibold : .regular))
                     .foregroundStyle(isSelected ? Color.black : isToday ? Theme.accent : count > 0 ? Color.white : Theme.tertiaryText)
                 HStack(spacing: 3) {
@@ -124,7 +129,7 @@ struct HistoryCalendar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(date.formatted(.dateTime.weekday(.wide).day().month(.wide))), \(count == 0 ? "no workouts" : counted(count, "workout"))")
+        .accessibilityLabel(Text("\(date, format: .dateTime.weekday(.wide).day().month(.wide)), \(count == 0 ? String(localized: "no workouts", bundle: .app, locale: .app) : counted(count, .workouts))"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

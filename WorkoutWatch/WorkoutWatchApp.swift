@@ -35,6 +35,8 @@ enum AppServices {
     }()
 
     static let settings = AppSettings()
+    /// Follows the language picked on the iPhone.
+    static let language = LanguagePreference()
     static let restTimer = RestTimer(notifies: !isDemo)
 
     /// Debug builds launched with `-demo` use sample data and skip permission prompts, for screenshots.
@@ -52,6 +54,7 @@ enum AppServices {
 @main
 struct WorkoutWatchApp: App {
     init() {
+        _ = AppServices.language
         let context = AppServices.container.mainContext
         #if DEBUG
         // Sample data for the simulator, which has no iCloud data to sync.
@@ -85,6 +88,7 @@ struct WorkoutWatchApp: App {
                 .environment(AppServices.restTimer)
                 .environment(AppServices.session)
                 .environment(AppServices.health)
+                .appLocale()
                 .tint(Theme.accent)
         }
         .modelContainer(AppServices.container)

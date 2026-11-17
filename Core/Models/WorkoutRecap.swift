@@ -52,7 +52,7 @@ struct WorkoutRecap {
         }
         return ExerciseResult(
             id: entry.uuid,
-            name: exercise?.name ?? "Exercise",
+            name: exercise?.displayName ?? String(localized: "Exercise", bundle: .app, locale: .app),
             equipment: exercise?.equipment,
             setCount: entry.doneSets.count,
             bestWeightKg: best.weightKg,
@@ -66,6 +66,6 @@ struct WorkoutRecap {
 extension Workout {
     /// "1h 28m".
     var durationText: String {
-        Duration.seconds(duration).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
+        Duration.seconds(duration).formatted(.units(allowed: [.hours, .minutes], width: .narrow).locale(.app))
     }
 }

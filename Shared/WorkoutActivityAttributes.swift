@@ -30,6 +30,9 @@ struct WorkoutActivityAttributes: ActivityAttributes {
         var totalSets: Int
         var allDone: Bool
         var recap: Recap?
+        /// The language the app is shown in, so the Live Activity's own labels match the names and
+        /// details the app sent. Nil from versions before the app had a language setting.
+        var language: AppLanguage?
     }
 
     var startedAt: Date

@@ -73,7 +73,7 @@ struct ActiveWorkoutView: View {
             TextField("Name", text: $draftName)
             Button("Save") {
                 let name = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !name.isEmpty { workout.name = name }
+                if !name.isEmpty { workout.name = BuiltInName.edited(name, stored: workout.name) }
             }
             Button("Cancel", role: .cancel) {}
         }
@@ -155,7 +155,7 @@ struct ActiveWorkoutView: View {
         HStack(spacing: 12) {
             Menu {
                 Button("Rename", systemImage: "pencil") {
-                    draftName = workout.name
+                    draftName = workout.displayName
                     showingRename = true
                 }
                 Button("Add exercise", systemImage: "plus") { showingPicker = true }
@@ -163,7 +163,7 @@ struct ActiveWorkoutView: View {
                 Button("Discard workout", systemImage: "trash", role: .destructive) { showingDiscard = true }
             } label: {
                 HStack(spacing: 8) {
-                    Text(workout.name)
+                    Text(workout.displayName)
                         .font(.title.weight(.semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -246,7 +246,7 @@ struct ActiveWorkoutView: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(Theme.accent)
                 }
-                Text(entry.exercise?.name ?? "Exercise")
+                Text(entry.exerciseDisplayName)
                     .lineLimit(1)
                 Text("\(done)/\(total)")
                     .foregroundStyle(Theme.tertiaryText)
@@ -301,7 +301,7 @@ struct ActiveWorkoutView: View {
                 Button {
                     selectedID = nextEntry.uuid
                 } label: {
-                    Label("Next: \(nextEntry.exercise?.name ?? "exercise")", systemImage: "arrow.right")
+                    Label("Next: \(nextEntry.exerciseDisplayName)", systemImage: "arrow.right")
                         .labelStyle(TrailingIconLabelStyle())
                 }
                 .buttonStyle(SecondaryButtonStyle())
@@ -369,17 +369,19 @@ struct ActiveWorkoutView: View {
     }
 
     private var finishTitle: String {
-        workout.doneSets.isEmpty ? "Nothing logged yet" : "Finish workout?"
+        workout.doneSets.isEmpty
+            ? String(localized: "Nothing logged yet", bundle: .app, locale: .app)
+            : String(localized: "Finish workout?", bundle: .app, locale: .app)
     }
 
     private var finishMessage: String {
         if workout.doneSets.isEmpty {
-            return "You have not completed any sets. You can keep training or discard this workout."
+            return String(localized: "You have not completed any sets. You can keep training or discard this workout.", bundle: .app, locale: .app)
         }
         let pending = workout.allSets.filter { !$0.isDone }.count
         return pending == 0
-            ? "Great work. This workout will be saved to your history."
-            : "\(pending) unfinished set\(pending == 1 ? "" : "s") will be removed."
+            ? String(localized: "Great work. This workout will be saved to your history.", bundle: .app, locale: .app)
+            : String(localized: "\(pending) unfinished sets will be removed.", bundle: .app, locale: .app)
     }
 }
 
@@ -440,7 +442,7 @@ private struct ExercisePane: View {
         } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(entry.exercise?.name ?? "Exercise")
+                    Text(entry.exerciseDisplayName)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(isSelected ? .white : Color(white: 0.8))
                         .lineLimit(2)
@@ -511,7 +513,7 @@ private struct EntryCard: View {
         VStack(spacing: 0) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(entry.exercise?.name ?? "Exercise")
+                    Text(entry.exerciseDisplayName)
                         .font(.title3.weight(.semibold))
                     if let exercise = entry.exercise {
                         Text("\(exercise.muscle.title) · \(exercise.equipment.title)")
@@ -545,7 +547,7 @@ private struct EntryCard: View {
                         Button("Pair with next exercise", systemImage: "link", action: onPairWithNext)
                     }
                     if group.count > 1 {
-                        Button("Remove from \(SetGroups.name(forCount: group.count).lowercased())", systemImage: "minus.circle", action: onUngroup)
+                        Button(ungroupTitle, systemImage: "minus.circle", action: onUngroup)
                     }
                     Divider()
                     Button("Remove exercise", systemImage: "trash", role: .destructive, action: onRemove)
@@ -604,8 +606,18 @@ private struct EntryCard: View {
     }
 
     private var groupText: String {
-        let others = group.filter { $0 !== entry }.compactMap(\.exercise?.name)
-        return "\(SetGroups.name(forCount: group.count)) with \(ListFormatter.localizedString(byJoining: others))"
+        let others = group.filter { $0 !== entry }.compactMap(\.exercise?.displayName)
+        let kind = SetGroups.name(forCount: group.count)
+        let names = others.formatted(.list(type: .and).locale(.app))
+        return String(localized: "\(kind) with \(names)", bundle: .app, locale: .app, comment: "A biset, triset or giant set with the other exercises in it")
+    }
+
+    private var ungroupTitle: LocalizedStringKey {
+        switch group.count {
+        case 2: "Remove from biset"
+        case 3: "Remove from triset"
+        default: "Remove from giant set"
+        }
     }
 
     private func duplicate(_ set: WorkoutSet) {
@@ -668,7 +680,15 @@ private struct SetRow: View {
     }
 
     private var previousText: String {
-        guard let previous else { return "No previous" }
-        return "Last \(settings.setText(weightKg: previous.weightKg, reps: previous.reps, equipment: equipment))"
+        guard let previous else { return String(localized: "No previous", bundle: .app, locale: .app, comment: "No set from an earlier workout to compare with") }
+        let text = settings.setText(weightKg: previous.weightKg, reps: previous.reps, equipment: equipment)
+        return String(localized: "Last \(text)", bundle: .app, locale: .app, comment: "The same set in the previous workout, such as Last 60 kg × 10")
+    }
+}
+
+private extension WorkoutEntry {
+    /// The exercise's name in the app's language, for entries whose exercise was deleted too.
+    var exerciseDisplayName: String {
+        exercise?.displayName ?? String(localized: "Exercise", bundle: .app, locale: .app)
     }
 }

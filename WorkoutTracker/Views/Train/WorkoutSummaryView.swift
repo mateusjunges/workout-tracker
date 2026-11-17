@@ -77,7 +77,7 @@ struct WorkoutSummaryView: View {
                 Text("Workout complete")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.accent)
-                Text(workout.name)
+                Text(workout.displayName)
                     .font(.largeTitle.bold())
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
@@ -89,8 +89,8 @@ struct WorkoutSummaryView: View {
     }
 
     private var context: String {
-        let date = workout.startedAt.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
-        return [date, workout.phaseName].compactMap { $0 }.joined(separator: " · ")
+        let date = workout.startedAt.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().locale(.app))
+        return [date, workout.phaseDisplayName].compactMap { $0 }.joined(separator: " · ")
     }
 
     private func stats(_ recap: WorkoutRecap) -> some View {
@@ -139,7 +139,7 @@ struct WorkoutSummaryView: View {
         .fixedSize()
     }
 
-    private func stat(_ title: String, _ value: String) -> some View {
+    private func stat(_ title: LocalizedStringKey, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(.subheadline)
@@ -155,7 +155,7 @@ struct WorkoutSummaryView: View {
 
     private func records(_ recap: WorkoutRecap) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label(recap.records.count == 1 ? "New record" : "\(recap.records.count) new records", systemImage: "trophy.fill")
+            Label(recap.records.count == 1 ? LocalizedStringKey("New record") : "\(recap.records.count) new records", systemImage: "trophy.fill")
                 .font(.headline)
                 .foregroundStyle(Theme.accent)
             ForEach(recap.records) { result in
@@ -211,7 +211,7 @@ struct WorkoutSummaryView: View {
                             .accessibilityLabel("New record")
                     }
                 }
-                Text(counted(result.setCount, "set"))
+                Text(counted(result.setCount, .sets))
                     .font(.caption)
                     .foregroundStyle(Theme.secondaryText)
             }
@@ -231,8 +231,14 @@ struct WorkoutSummaryView: View {
 }
 
 struct StatTile: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: String
+
+    /// `count` tiles a row, or one at accessibility text sizes, where a third of a small phone no
+    /// longer holds a word such as "Semanas" and it would break mid word.
+    static func columns(_ count: Int, for size: DynamicTypeSize) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 12), count: size.isAccessibilitySize ? 1 : count)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {

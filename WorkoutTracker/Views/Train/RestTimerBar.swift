@@ -22,7 +22,10 @@ struct RestTimerBar: View {
                     Text("Rest")
                         .font(.caption)
                         .foregroundStyle(Theme.secondaryText)
-                    Text(Duration.seconds(remaining.rounded(.up)).formatted(.time(pattern: .minuteSecond)))
+                        // Sized like the countdown below it, so "Descanso" never breaks mid word.
+                        .lineLimit(1)
+                        .fixedSize()
+                    Text(Duration.seconds(remaining.rounded(.up)).formatted(.time(pattern: .minuteSecond).locale(.app)))
                         .font(.title2.weight(.semibold))
                         .monospacedDigit()
                         // Never wraps, even on a narrow display such as the outer one of iPhone Duo.
@@ -32,9 +35,11 @@ struct RestTimerBar: View {
 
                 Spacer()
 
-                pill("−15") { timer.add(-15) }
-                pill("+15") { timer.add(15) }
-                pill("Skip", highlighted: true) { timer.skip() }
+                pill(Text(verbatim: "−15")) { timer.add(-15) }
+                    .accessibilityLabel("15 seconds less")
+                pill(Text(verbatim: "+15")) { timer.add(15) }
+                    .accessibilityLabel("15 seconds more")
+                pill(Text("Skip", comment: "Skip the rest"), highlighted: true) { timer.skip() }
             }
             .padding(.leading, 16)
             .padding(.trailing, 10)
@@ -44,9 +49,9 @@ struct RestTimerBar: View {
         }
     }
 
-    private func pill(_ title: String, highlighted: Bool = false, action: @escaping () -> Void) -> some View {
+    private func pill(_ title: Text, highlighted: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
+            title
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
                 .lineLimit(1)

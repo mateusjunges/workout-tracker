@@ -124,7 +124,7 @@ enum OnboardingSetup {
         case .custom(let name, let sets, let reps):
             let order = ((try? context.fetch(FetchDescriptor<Phase>()))?.map(\.order).max() ?? -1) + 1
             let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-            let phase = Phase(name: trimmed.isEmpty ? String(localized: "Custom") : trimmed, sets: sets, reps: reps, order: order)
+            let phase = Phase(name: trimmed.isEmpty ? String(localized: "Custom", bundle: .app, locale: .app, comment: "Name of a phase the user made up") : trimmed, sets: sets, reps: reps, order: order)
             context.insert(phase)
             applied.createdPhase = phase
             return phase

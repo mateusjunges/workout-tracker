@@ -32,8 +32,14 @@ struct PhasePlanSection: View {
                         .foregroundStyle(Theme.tertiaryText)
                         .frame(width: 18)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(step.phase.name)
-                        Text(index == currentIndex ? "Current · \(step.phase.scheme)" : step.phase.scheme)
+                        Text(step.phase.displayName)
+                        Group {
+                            if index == currentIndex {
+                                Text("Current · \(step.phase.scheme)")
+                            } else {
+                                Text(step.phase.scheme)
+                            }
+                        }
                             .font(.caption)
                             .foregroundStyle(index == currentIndex ? Theme.accent : Theme.secondaryText)
                     }
@@ -53,7 +59,7 @@ struct PhasePlanSection: View {
 
             Menu {
                 ForEach(phases) { phase in
-                    Button("\(phase.name) · \(phase.scheme)") {
+                    Button("\(phase.displayName) · \(phase.scheme)") {
                         steps.append(DraftStep(phase: phase, weeks: steps.last?.weeks ?? 4))
                     }
                 }
@@ -63,9 +69,9 @@ struct PhasePlanSection: View {
         } header: {
             Text("Phase plan")
         } footer: {
-            Text(steps.isEmpty
-                ? "Without a plan every phase is available and you switch whenever you like. Add phases to plan an order, for example Strength, Hypertrophy, Strength."
-                : "Only these phases are offered in this program. When a phase reaches its weeks you are offered the next one; you can still switch at any time. Long press and drag to reorder.")
+            steps.isEmpty
+                ? Text("Without a plan every phase is available and you switch whenever you like. Add phases to plan an order, for example Strength, Hypertrophy, Strength.")
+                : Text("Only these phases are offered in this program. When a phase reaches its weeks you are offered the next one; you can still switch at any time. Long press and drag to reorder.")
         }
     }
 }

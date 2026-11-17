@@ -4,6 +4,7 @@ import SwiftUI
 struct ExercisePickerView: View {
     /// Picks one exercise and closes right away, used to replace an exercise.
     let singleSelection: Bool
+    /// Already in the app's language.
     let title: String
     let onPick: ([Exercise]) -> Void
 
@@ -16,7 +17,7 @@ struct ExercisePickerView: View {
     @State private var showingNew = false
 
     init(
-        title: String = "Add exercises",
+        title: String = String(localized: "Add exercises", bundle: .app, locale: .app),
         singleSelection: Bool = false,
         muscle: MuscleGroup? = nil,
         onPick: @escaping ([Exercise]) -> Void
@@ -28,10 +29,11 @@ struct ExercisePickerView: View {
     }
 
     private var filtered: [Exercise] {
-        exercises.filter { exercise in
-            (muscle == nil || exercise.muscle == muscle)
-                && (search.isEmpty || exercise.name.localizedCaseInsensitiveContains(search))
-        }
+        exercises
+            .filter { exercise in
+                (muscle == nil || exercise.muscle == muscle) && exercise.matches(search)
+            }
+            .sortedByDisplayName()
     }
 
     private var groups: [(MuscleGroup, [Exercise])] {
@@ -70,9 +72,11 @@ struct ExercisePickerView: View {
                 }
                 if !singleSelection {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(selected.isEmpty ? "Add" : "Add (\(selected.count))") {
+                        Button {
                             onPick(selected)
                             dismiss()
+                        } label: {
+                            selected.isEmpty ? Text("Add") : Text("Add (\(selected.count))")
                         }
                         .disabled(selected.isEmpty)
                     }
@@ -113,7 +117,7 @@ struct ExercisePickerView: View {
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(exercise.name)
+                    Text(exercise.displayName)
                         .foregroundStyle(.white)
                     Text(exercise.equipment.title)
                         .font(.caption)
@@ -145,13 +149,30 @@ struct ExercisePickerView: View {
     }
 }
 
+extension Exercise {
+    /// Whether a search matches the name shown or the stored one, so a built-in exercise is found
+    /// in either language. An empty search matches everything.
+    func matches(_ search: String) -> Bool {
+        search.isEmpty || displayName.localizedCaseInsensitiveContains(search) || name.localizedCaseInsensitiveContains(search)
+    }
+}
+
+extension Sequence where Element == Exercise {
+    /// Alphabetical by the name shown, which for built-in exercises depends on the language.
+    func sortedByDisplayName() -> [Exercise] {
+        map { ($0, $0.displayName) }
+            .sorted { $0.1.localizedStandardCompare($1.1) == .orderedAscending }
+            .map(\.0)
+    }
+}
+
 struct MuscleFilter: View {
     @Binding var selection: MuscleGroup?
 
     var body: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
-                chip("All", isSelected: selection == nil) { selection = nil }
+                chip(String(localized: "All", bundle: .app, locale: .app, comment: "Filter chip showing every muscle group"), isSelected: selection == nil) { selection = nil }
                 ForEach(MuscleGroup.allCases) { group in
                     chip(group.title, isSelected: selection == group) { selection = group }
                 }
@@ -207,7 +228,7 @@ struct ExerciseFormView: View {
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
-            .navigationTitle(exercise == nil ? "New exercise" : "Edit exercise")
+            .navigationTitle(exercise == nil ? Text("New exercise") : Text("Edit exercise"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -222,7 +243,7 @@ struct ExerciseFormView: View {
                 guard !loaded else { return }
                 loaded = true
                 if let exercise {
-                    name = exercise.name
+                    name = exercise.displayName
                     muscle = exercise.muscle
                     equipment = exercise.equipment
                 } else {
@@ -238,7 +259,8 @@ struct ExerciseFormView: View {
         let target: Exercise
         if let exercise {
             target = exercise
-            target.name = trimmed
+            let edited = BuiltInName.edited(trimmed, stored: exercise.name)
+            if edited != target.name { target.name = edited }
             target.muscle = muscle
             target.equipment = equipment
         } else {

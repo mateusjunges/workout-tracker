@@ -65,6 +65,7 @@ enum ProgramBuilder {
     }
 
     static func suggestedName(for date: Date = .now) -> String {
-        "\(date.formatted(.dateTime.month(.wide))) program"
+        let month = date.formatted(.dateTime.month(.wide).locale(.app))
+        return String(localized: "\(month) program", bundle: .app, locale: .app, comment: "Suggested name of a new program, such as November program")
     }
 }

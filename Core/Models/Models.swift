@@ -9,14 +9,53 @@ enum MuscleGroup: String, CaseIterable, Identifiable, Codable {
     case chest, back, shoulders, legs, arms, core, other
 
     var id: String { rawValue }
-    var title: String { rawValue.capitalized }
+
+    var title: String {
+        switch self {
+        case .chest: String(localized: "Chest", bundle: .app, locale: .app, comment: "Muscle group")
+        case .back: String(localized: "Back (muscle group)", defaultValue: "Back", bundle: .app, locale: .app, comment: "Muscle group")
+        case .shoulders: String(localized: "Shoulders", bundle: .app, locale: .app, comment: "Muscle group")
+        case .legs: String(localized: "Legs", bundle: .app, locale: .app, comment: "Muscle group")
+        case .arms: String(localized: "Arms", bundle: .app, locale: .app, comment: "Muscle group")
+        case .core: String(localized: "Core", bundle: .app, locale: .app, comment: "Muscle group: abs and trunk")
+        case .other: String(localized: "Other", bundle: .app, locale: .app)
+        }
+    }
 }
 
 enum Equipment: String, CaseIterable, Identifiable, Codable {
     case barbell, dumbbell, machine, cable, bodyweight, other
 
     var id: String { rawValue }
-    var title: String { rawValue.capitalized }
+
+    var title: String {
+        switch self {
+        case .barbell: String(localized: "Barbell", bundle: .app, locale: .app, comment: "Equipment")
+        case .dumbbell: String(localized: "Dumbbell", bundle: .app, locale: .app, comment: "Equipment")
+        case .machine: String(localized: "Machine", bundle: .app, locale: .app, comment: "Equipment")
+        case .cable: String(localized: "Cable", bundle: .app, locale: .app, comment: "Equipment")
+        case .bodyweight: String(localized: "Bodyweight", bundle: .app, locale: .app, comment: "Equipment")
+        case .other: String(localized: "Other", bundle: .app, locale: .app)
+        }
+    }
+}
+
+/// Built-in exercises, phases, days and the starter program are stored with their English names,
+/// as they were seeded, so they read the same on every device, in iCloud and in backups. They are
+/// translated when shown. A name the user typed is not in the table and is shown as typed.
+enum BuiltInName {
+    static let table = "BuiltInNames"
+
+    static func localized(_ name: String, bundle: Bundle = .app) -> String {
+        bundle.localizedString(forKey: name, value: name, table: table)
+    }
+
+    /// The name to store after editing a field that showed `displayName` for `stored`: the stored
+    /// name when the field was left as it was, so a built-in name stays translatable.
+    static func edited(_ text: String, stored: String, bundle: Bundle = .app) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed == localized(stored, bundle: bundle) ? stored : trimmed
+    }
 }
 
 /// Fields every synced record carries.
@@ -59,6 +98,9 @@ final class Exercise: SyncedRecord {
         get { Equipment(rawValue: equipmentRaw) ?? .other }
         set { equipmentRaw = newValue.rawValue }
     }
+
+    /// The name in the app's language for a built-in exercise, otherwise as typed.
+    var displayName: String { BuiltInName.localized(name) }
 }
 
 /// A rep scheme followed for a few weeks, such as Strength 4 x 5 or Hypertrophy 3 x 10.
@@ -96,6 +138,9 @@ final class Phase: SyncedRecord {
     }
 
     var scheme: String { "\(sets) × \(reps)" }
+
+    /// The name in the app's language for a built-in phase, otherwise as typed.
+    var displayName: String { BuiltInName.localized(name) }
 }
 
 /// Sets and reps for one exercise of a routine in one phase, replacing the phase default.
@@ -172,6 +217,9 @@ final class Program: SyncedRecord {
     }
 
     var isActive: Bool { endedAt == nil }
+
+    /// The name in the app's language for the starter program, otherwise as typed.
+    var displayName: String { BuiltInName.localized(name) }
 
     /// The routines in day order.
     var sortedRoutines: [Routine] {
@@ -319,7 +367,9 @@ final class Routine: SyncedRecord {
     }
 
     var displayName: String {
-        name.trimmingCharacters(in: .whitespaces).isEmpty ? "Untitled day" : name
+        name.trimmingCharacters(in: .whitespaces).isEmpty
+            ? String(localized: "Untitled day", bundle: .app, locale: .app)
+            : BuiltInName.localized(name)
     }
 }
 
@@ -392,6 +442,12 @@ final class Workout: SyncedRecord {
     var sortedEntries: [WorkoutEntry] {
         (entries ?? []).sorted { $0.order < $1.order }
     }
+
+    /// The day's name in the app's language when it came from a built-in day, otherwise as typed.
+    var displayName: String { BuiltInName.localized(name) }
+
+    /// The phase's name in the app's language, for workouts of a built-in phase.
+    var phaseDisplayName: String? { phaseName.map { BuiltInName.localized($0) } }
 
     var allSets: [WorkoutSet] {
         sortedEntries.flatMap(\.sortedSets)

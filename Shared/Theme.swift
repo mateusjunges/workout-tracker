@@ -1,8 +1,19 @@
 import SwiftUI
 
-/// "1 day", "3 days".
-func counted(_ count: Int, _ noun: String) -> String {
-    "\(count) \(noun)\(count == 1 ? "" : "s")"
+/// Things counted in the interface, each with its plural forms in the string catalog.
+enum CountedNoun {
+    case days, weeks, workouts, sets, exercises
+}
+
+/// "1 day", "3 days", in the app's language.
+func counted(_ count: Int, _ noun: CountedNoun) -> String {
+    switch noun {
+    case .days: String(localized: "\(count) days", bundle: .app, locale: .app)
+    case .weeks: String(localized: "\(count) weeks", bundle: .app, locale: .app)
+    case .workouts: String(localized: "\(count) workouts", bundle: .app, locale: .app)
+    case .sets: String(localized: "\(count) sets", bundle: .app, locale: .app)
+    case .exercises: String(localized: "\(count) exercises", bundle: .app, locale: .app)
+    }
 }
 
 enum Theme {

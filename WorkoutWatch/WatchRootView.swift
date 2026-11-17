@@ -56,7 +56,7 @@ struct WatchStartView: View {
                         row(for: next, in: program, isNext: true)
                     }
                 }
-                Section(program.currentPhase.map { "\($0.name) · \($0.scheme)" } ?? program.name) {
+                Section(program.currentPhase.map { "\($0.displayName) · \($0.scheme)" } ?? program.displayName) {
                     ForEach(program.sortedRoutines.filter { $0 !== next }) { routine in
                         row(for: routine, in: program, isNext: false)
                     }
@@ -78,9 +78,11 @@ struct WatchStartView: View {
             try? context.save()
         } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(routine.displayName)
+                Text(verbatim: routine.displayName)
                     .font(.headline)
-                Text(counted(routine.sortedItems.count, "exercise"))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                Text(verbatim: counted(routine.sortedItems.count, .exercises))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

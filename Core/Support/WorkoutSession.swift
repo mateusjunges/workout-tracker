@@ -199,14 +199,14 @@ final class WorkoutSession {
         if let set, let entry {
             let position = (entry.sortedSets.firstIndex { $0 === set } ?? 0) + 1
             let group = SetGroups.group(containing: entry, in: workout.sortedEntries)
-            let setText = "Set \(position) of \(entry.sortedSets.count)"
+            let setText = String(localized: "Set \(position) of \(entry.sortedSets.count)", bundle: .app, locale: .app)
             detail = group.count > 1 ? "\(SetGroups.name(forCount: group.count)) · \(setText)" : setText
         }
 
         let restEnd = restTimer.endDate
         return WorkoutActivityAttributes.ContentState(
-            workoutName: workout.name,
-            exerciseName: exercise?.name ?? workout.name,
+            workoutName: workout.displayName,
+            exerciseName: exercise?.displayName ?? workout.displayName,
             detail: detail,
             load: set.map { settings.load($0.weightKg, equipment: exercise?.equipment) } ?? "",
             reps: set?.reps ?? 0,
@@ -216,7 +216,8 @@ final class WorkoutSession {
             restEnd: restEnd,
             doneSets: allSets.filter(\.isDone).count,
             totalSets: allSets.count,
-            allDone: set == nil
+            allDone: set == nil,
+            language: Localization.shared.language
         )
     }
 

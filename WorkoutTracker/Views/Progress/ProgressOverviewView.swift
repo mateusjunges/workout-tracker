@@ -58,7 +58,7 @@ struct ProgressOverviewView: View {
 
     private var rows: [Row] {
         exercises
-            .filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }
+            .filter { search.isEmpty || $0.displayName.localizedCaseInsensitiveContains(search) || $0.name.localizedCaseInsensitiveContains(search) }
             .map { Row(exercise: $0, sessions: $0.sessions) }
             .filter { !$0.sessions.isEmpty }
             .sorted { ($0.sessions.last?.date ?? .distantPast) > ($1.sessions.last?.date ?? .distantPast) }
@@ -120,7 +120,7 @@ struct ProgressOverviewView: View {
 
             Section("Exercises") {
                 if rows.isEmpty {
-                    Text(search.isEmpty ? "Log a workout to start tracking progress." : "No matching exercises.")
+                    (search.isEmpty ? Text("Log a workout to start tracking progress.") : Text("No matching exercises."))
                         .foregroundStyle(Theme.secondaryText)
                         .listRowBackground(Theme.card)
                 }
@@ -146,7 +146,7 @@ struct ProgressOverviewView: View {
                     Text("This week")
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondaryText)
-                    Text("\(current?.workouts ?? 0) workouts · \(current?.sets ?? 0) sets")
+                    Text("\(counted(current?.workouts ?? 0, .workouts)) · \(counted(current?.sets ?? 0, .sets))")
                         .font(.title3.weight(.semibold))
                 }
                 Spacer()
@@ -190,9 +190,9 @@ private struct ExerciseProgressRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text(exercise.name)
+                Text(exercise.displayName)
                     .font(.body.weight(.semibold))
-                Text("\(sessions.count) session\(sessions.count == 1 ? "" : "s") · \(sessions.last?.date.formatted(.relative(presentation: .named)) ?? "")")
+                Text("\(sessions.count) sessions · \(sessions.last?.date ?? .now, format: .relative(presentation: .named))")
                     .font(.caption)
                     .foregroundStyle(Theme.secondaryText)
             }
