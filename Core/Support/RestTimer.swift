@@ -94,8 +94,8 @@ final class RestTimer {
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }
             let content = UNMutableNotificationContent()
-            content.title = "Rest is over"
-            content.body = "Time for your next set."
+            content.title = String(localized: "Rest is over", bundle: .app, locale: .app)
+            content.body = String(localized: "Time for your next set.", bundle: .app, locale: .app)
             content.sound = .default
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
             center.add(UNNotificationRequest(identifier: Self.notificationID, content: content, trigger: trigger))

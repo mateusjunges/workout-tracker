@@ -8,7 +8,7 @@ struct ExerciseSession: Identifiable {
 
     var id: ObjectIdentifier { ObjectIdentifier(entry) }
     var phase: Phase? { entry.workout?.phase }
-    var phaseName: String { entry.workout?.phaseName ?? "No phase" }
+    var phaseName: String { entry.workout?.phaseDisplayName ?? String(localized: "No phase", bundle: .app, locale: .app) }
     var bestE1RM: Double { sets.map(\.e1RM).max() ?? 0 }
     var topWeightKg: Double { sets.map(\.weightKg).max() ?? 0 }
     var maxReps: Int { sets.map(\.reps).max() ?? 0 }

@@ -18,13 +18,13 @@ enum PhaseReminder {
     }
 
     static func message(for program: Program) -> (title: String, body: String) {
-        let title = String(localized: "Time to switch phase")
+        let title = String(localized: "Time to switch phase", bundle: .app, locale: .app)
         guard let phase = program.currentPhase else { return (title, "") }
         let weeks = program.currentPhaseLength
         if let next = program.nextStep?.phase {
-            return (title, String(localized: "\(weeks) weeks of \(phase.name) are done. \(next.name) · \(next.scheme) is next."))
+            return (title, String(localized: "\(weeks) weeks of \(phase.displayName) are done. \(next.displayName) · \(next.scheme) is next.", bundle: .app, locale: .app))
         }
-        return (title, String(localized: "\(weeks) weeks of \(phase.name) are done. Pick your next phase."))
+        return (title, String(localized: "\(weeks) weeks of \(phase.displayName) are done. Pick your next phase.", bundle: .app, locale: .app))
     }
 
     /// Replaces the pending reminder with one for `program`, or removes it when reminders are off.
@@ -59,6 +59,8 @@ enum PhaseReminder {
             "\(program.phaseStartedAt.timeIntervalSince1970)",
             "\(program.currentPhaseLength)",
             program.nextStep?.phase?.uuid.uuidString ?? "",
+            // Rescheduled in the new language when it changes.
+            Localization.shared.language.rawValue,
         ].joined(separator: "|")
     }
 }

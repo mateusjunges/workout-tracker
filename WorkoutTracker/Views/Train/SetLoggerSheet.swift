@@ -48,7 +48,7 @@ struct SetLoggerSheet: View {
                     .accessibilityLabel("Cancel")
                 Spacer()
                 VStack(spacing: 2) {
-                    Text(exercise?.name ?? "Set")
+                    (exercise.map { Text($0.displayName) } ?? Text("Set"))
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                     Text("Set \(setNumber)")
@@ -75,7 +75,7 @@ struct SetLoggerSheet: View {
                 .padding(.top, 6)
 
             HStack(spacing: 0) {
-                wheel(title: equipment == .bodyweight ? "Added \(settings.unit.rawValue)" : settings.unit.rawValue) {
+                wheel(title: equipment == .bodyweight ? Text("Added \(settings.unit.rawValue)") : Text(verbatim: settings.unit.rawValue)) {
                     Picker("Weight", selection: $weightIndex) {
                         let scale = scale
                         ForEach(0..<scale.count, id: \.self) { index in
@@ -83,7 +83,7 @@ struct SetLoggerSheet: View {
                         }
                     }
                 }
-                wheel(title: "reps") {
+                wheel(title: Text("reps", comment: "Title above the reps wheel")) {
                     Picker("Reps", selection: $reps) {
                         ForEach(0...100, id: \.self) { value in
                             Text("\(value)").tag(value)
@@ -135,12 +135,15 @@ struct SetLoggerSheet: View {
 
     private var plateText: String? {
         guard equipment == .barbell else { return nil }
-        return settings.plateText(forKg: weightKg).map { $0 == "Empty bar" ? $0 : "Per side: \($0)" }
+        let emptyBar = String(localized: "Empty bar", bundle: .app, locale: .app)
+        return settings.plateText(forKg: weightKg).map { plates in
+            plates == emptyBar ? plates : String(localized: "Per side: \(plates)", bundle: .app, locale: .app)
+        }
     }
 
-    private func wheel<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func wheel<Content: View>(title: Text, @ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 0) {
-            Text(title)
+            title
                 .font(.caption.weight(.semibold))
                 .textCase(.uppercase)
                 .foregroundStyle(Theme.tertiaryText)

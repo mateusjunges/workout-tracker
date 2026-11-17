@@ -1,8 +1,14 @@
 import SwiftData
 import SwiftUI
 
+/// Screens pushed in Settings by value, so they survive the rebuild when the language changes.
+enum SettingsRoute: Hashable {
+    case language
+}
+
 struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(LanguagePreference.self) private var language
     @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var context
 
@@ -24,19 +30,26 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        @Bindable var router = router
+
+        NavigationStack(path: $router.settingsPath) {
             panes
                 .navigationTitle("Settings")
                 .fileExporter(
                     isPresented: Binding(get: { exportDocument != nil }, set: { if !$0 { exportDocument = nil } }),
                     document: exportDocument,
                     contentType: .json,
-                    defaultFilename: "Workouts \(Date.now.formatted(.iso8601.year().month().day()))"
+                    defaultFilename: String(localized: "Workouts \(Date.now.formatted(.iso8601.year().month().day()))", bundle: .app, locale: .app, comment: "File name of an exported backup, followed by the date")
                 ) { result in
                     if case .failure(let error) = result { alertMessage = error.localizedDescription }
                 }
                 .fileImporter(isPresented: $showingImporter, allowedContentTypes: [.json]) { result in
                     importBackup(result)
+                }
+                .navigationDestination(for: SettingsRoute.self) { route in
+                    switch route {
+                    case .language: LanguageView()
+                    }
                 }
                 .sheet(item: $editingPhase) { phase in
                     PhaseFormSheet(phase: phase)
@@ -45,7 +58,7 @@ struct SettingsView: View {
                     PhaseFormSheet(phase: nil)
                 }
                 .confirmationDialog(
-                    "Delete \(phaseToDelete?.name ?? "phase")?",
+                    phaseToDelete.map { Text("Delete \($0.displayName)?") } ?? Text("Delete phase?"),
                     isPresented: Binding(get: { phaseToDelete != nil }, set: { if !$0 { phaseToDelete = nil } }),
                     titleVisibility: .visible
                 ) {
@@ -58,7 +71,7 @@ struct SettingsView: View {
                 .alert("Backup", isPresented: Binding(get: { alertMessage != nil }, set: { if !$0 { alertMessage = nil } })) {
                     Button("OK", role: .cancel) {}
                 } message: {
-                    Text(alertMessage ?? "")
+                    Text(verbatim: alertMessage ?? "")
                 }
         }
     }
@@ -102,6 +115,13 @@ struct SettingsView: View {
         @Bindable var settings = settings
 
         Section {
+            NavigationLink(value: SettingsRoute.language) {
+                LabeledContent("Language", value: language.choice.nativeName)
+            }
+            .listRowBackground(Theme.card)
+        }
+
+        Section {
             Picker("Weight unit", selection: $settings.unit) {
                 ForEach(WeightUnit.allCases) { Text($0.rawValue).tag($0) }
             }
@@ -110,7 +130,7 @@ struct SettingsView: View {
 
             Picker("Dumbbell and machine step", selection: $settings.weightStep) {
                 ForEach(settings.unit.stepOptions, id: \.self) { step in
-                    Text("\(settings.number(step)) \(settings.unit.rawValue)").tag(step)
+                    Text(verbatim: "\(settings.number(step)) \(settings.unit.rawValue)").tag(step)
                 }
             }
             .listRowBackground(Theme.card)
@@ -123,7 +143,7 @@ struct SettingsView: View {
         Section {
             Picker("Bar weight", selection: $settings.barWeight) {
                 ForEach(settings.unit.barOptions, id: \.self) { bar in
-                    Text("\(settings.number(bar)) \(settings.unit.rawValue)").tag(bar)
+                    Text(verbatim: "\(settings.number(bar)) \(settings.unit.rawValue)").tag(bar)
                 }
             }
             .listRowBackground(Theme.card)
@@ -161,9 +181,9 @@ struct SettingsView: View {
         } header: {
             Text("Reminders")
         } footer: {
-            Text(notificationsDenied
-                ? "Notifications are off for Workouts. Turn them on in the Settings app first."
-                : "A notification on the morning your current phase has run its weeks.")
+            notificationsDenied
+                ? Text("Notifications are off for Workouts. Turn them on in the Settings app first.")
+                : Text("A notification on the morning your current phase has run its weeks.")
         }
     }
 
@@ -175,7 +195,7 @@ struct SettingsView: View {
                     editingPhase = phase
                 } label: {
                     HStack {
-                        Text(phase.name)
+                        Text(phase.displayName)
                             .foregroundStyle(.white)
                         Spacer()
                         Text("\(phase.sets) sets × \(phase.reps) reps")
@@ -209,7 +229,7 @@ struct SettingsView: View {
             HStack {
                 Label("iCloud sync", systemImage: iCloudAvailable ? "checkmark.icloud" : "icloud.slash")
                 Spacer()
-                Text(iCloudAvailable ? "On" : "Signed out")
+                (iCloudAvailable ? Text("On") : Text("Signed out"))
                     .foregroundStyle(iCloudAvailable ? Theme.accent : Theme.secondaryText)
             }
             .listRowBackground(Theme.card)
@@ -221,9 +241,9 @@ struct SettingsView: View {
         } header: {
             Text("Data")
         } footer: {
-            Text(iCloudAvailable
-                ? "Workouts, routines and settings sync through your private iCloud account. A backup is a separate file you keep; importing one only adds what is missing."
-                : "Sign in to iCloud in the Settings app to sync across devices. You can still export a backup file.")
+            iCloudAvailable
+                ? Text("Workouts, routines and settings sync through your private iCloud account. A backup is a separate file you keep; importing one only adds what is missing.")
+                : Text("Sign in to iCloud in the Settings app to sync across devices. You can still export a backup file.")
         }
 
         Section {
@@ -252,7 +272,7 @@ struct SettingsView: View {
         do {
             exportDocument = BackupDocument(data: try Backup.make(from: context).encoded())
         } catch {
-            alertMessage = "Could not create the backup: \(error.localizedDescription)"
+            alertMessage = String(localized: "Could not create the backup: \(error.localizedDescription)", bundle: .app, locale: .app)
         }
     }
 
@@ -264,7 +284,7 @@ struct SettingsView: View {
             let backup = try Backup.decode(Data(contentsOf: url))
             alertMessage = try backup.restore(into: context).message
         } catch {
-            alertMessage = "Could not import the backup: \(error.localizedDescription)"
+            alertMessage = String(localized: "Could not import the backup: \(error.localizedDescription)", bundle: .app, locale: .app)
         }
     }
 }
@@ -303,7 +323,7 @@ struct PlateGrid: View {
 }
 
 struct ExerciseLibraryView: View {
-    @Query(sort: \Exercise.name) private var exercises: [Exercise]
+    @Query private var exercises: [Exercise]
     @Environment(\.modelContext) private var context
 
     @State private var search = ""
@@ -313,10 +333,9 @@ struct ExerciseLibraryView: View {
     @State private var pendingDelete: Exercise?
 
     private var filtered: [Exercise] {
-        exercises.filter {
-            (muscle == nil || $0.muscle == muscle)
-                && (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search))
-        }
+        exercises
+            .filter { (muscle == nil || $0.muscle == muscle) && $0.matches(search) }
+            .sortedByDisplayName()
     }
 
     var body: some View {
@@ -333,7 +352,7 @@ struct ExerciseLibraryView: View {
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(exercise.name)
+                                Text(exercise.displayName)
                                     .foregroundStyle(.white)
                                 Text("\(exercise.muscle.title) · \(exercise.equipment.title)")
                                     .font(.caption)
@@ -372,7 +391,7 @@ struct ExerciseLibraryView: View {
             ExerciseFormView(exercise: nil, initialName: search)
         }
         .confirmationDialog(
-            "Delete \(pendingDelete?.name ?? "exercise")?",
+            pendingDelete.map { Text("Delete \($0.displayName)?") } ?? Text("Delete exercise?"),
             isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
             titleVisibility: .visible
         ) {

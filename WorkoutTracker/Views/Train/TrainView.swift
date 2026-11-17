@@ -59,7 +59,7 @@ struct StartWorkoutView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                    Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day().locale(.app)))
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(Theme.secondaryText)
                     Text("Train")
@@ -205,9 +205,9 @@ private struct ProgramCard: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(program.name.isEmpty ? "Current program" : program.name)
+                    (program.name.isEmpty ? Text("Current program") : Text(program.displayName))
                         .font(.title3.weight(.semibold))
-                    Text("Week \(week) of \(planned) · since \(program.startedAt.formatted(.dateTime.month(.abbreviated).day()))")
+                    Text("Week \(week) of \(planned) · since \(program.startedAt, format: .dateTime.month(.abbreviated).day())")
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondaryText)
                 }
@@ -242,7 +242,7 @@ private struct ProgramCard: View {
                         Image(systemName: "dial.medium")
                             .foregroundStyle(Theme.accent)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(program.currentPhase.map { "\($0.name) phase · \($0.scheme)" } ?? "No phase selected")
+                            (program.currentPhase.map { Text("\($0.displayName) phase · \($0.scheme)") } ?? Text("No phase selected"))
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.white)
                             Text(phaseDetail(week: phaseWeek))
@@ -263,7 +263,7 @@ private struct ProgramCard: View {
                 } else if phaseWeek > program.currentPhaseLength {
                     if let next = program.nextStep, let phase = next.phase {
                         // One tap to move on to the next step of the plan.
-                        actionButton("Start \(phase.name) · \(phase.scheme)") {
+                        actionButton("Start \(phase.displayName) · \(phase.scheme)") {
                             program.startStep(at: (program.currentStepIndex ?? -1) + 1)
                         }
                     } else {
@@ -278,7 +278,7 @@ private struct ProgramCard: View {
                 HStack(spacing: 12) {
                     Image(systemName: "flag.checkered")
                         .foregroundStyle(Theme.accent)
-                    Text(week > planned ? "Past the planned \(planned) weeks" : "Last planned week")
+                    (week > planned ? Text("Past the planned \(planned) weeks") : Text("Last planned week"))
                         .font(.subheadline.weight(.medium))
                     Spacer()
                     Button("Plan next", action: onNextProgram)
@@ -296,15 +296,17 @@ private struct ProgramCard: View {
     }
 
     private func phaseDetail(week: Int) -> String {
-        guard program.currentPhase != nil else { return "Choose the rep scheme you are following" }
-        var text = "Week \(week) of \(program.currentPhaseLength)"
-        if let next = program.nextStep?.phase {
-            text += " · Next: \(next.name)"
+        guard program.currentPhase != nil else {
+            return String(localized: "Choose the rep scheme you are following", bundle: .app, locale: .app)
         }
-        return text
+        let length = program.currentPhaseLength
+        if let next = program.nextStep?.phase {
+            return String(localized: "Week \(week) of \(length) · Next: \(next.displayName)", bundle: .app, locale: .app)
+        }
+        return String(localized: "Week \(week) of \(length)", bundle: .app, locale: .app)
     }
 
-    private func actionButton(_ title: String, action: @escaping () -> Void) -> some View {
+    private func actionButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
@@ -341,9 +343,9 @@ private struct RoutineCard: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(isNext
-                        ? "\(Text("Day \(day) · ").foregroundStyle(Theme.tertiaryText))\(Text("Up next").foregroundStyle(Theme.accent))"
-                        : "\(Text("Day \(day)").foregroundStyle(Theme.tertiaryText))")
+                    (isNext
+                        ? Text("\(Text("Day \(day) · ").foregroundStyle(Theme.tertiaryText))\(Text("Up next").foregroundStyle(Theme.accent))")
+                        : Text("Day \(day)").foregroundStyle(Theme.tertiaryText))
                         .font(.caption.weight(.bold))
                         .textCase(.uppercase)
                     Text(routine.displayName)
@@ -371,7 +373,8 @@ private struct RoutineCard: View {
                 Text(SetGroups.runs(routine.sortedItems).map { run in
                     run.map { item in
                         let targets = item.targets(for: phase)
-                        return "\(targets.sets)×\(targets.reps)  \(item.exercise?.name ?? "Exercise")"
+                        let name = item.exercise?.displayName ?? String(localized: "Exercise", bundle: .app, locale: .app)
+                        return "\(targets.sets)×\(targets.reps)  \(name)"
                     }.joined(separator: run.count > 1 ? "  +  " : "")
                 }.joined(separator: "\n"))
                 .font(.subheadline)
@@ -394,9 +397,9 @@ private struct RoutineCard: View {
 
     private var subtitle: String {
         let count = routine.sortedItems.count
-        var text = "\(count) exercise\(count == 1 ? "" : "s")"
+        var text = counted(count, .exercises)
         if let last = routine.lastUsedAt {
-            text += " · \(last.formatted(.relative(presentation: .named)))"
+            text += " · \(last.formatted(.relative(presentation: .named).locale(.app)))"
         }
         return text
     }

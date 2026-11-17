@@ -2,6 +2,7 @@ import Charts
 import SwiftUI
 
 struct ExerciseProgressView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let exercise: Exercise
 
     @Environment(AppSettings.self) private var settings
@@ -12,11 +13,30 @@ struct ExerciseProgressView: View {
     enum Metric: String, CaseIterable, Identifiable {
         case e1RM = "e1RM", weight = "Weight", volume = "Volume", reps = "Reps"
         var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .e1RM: String(localized: "e1RM", bundle: .app, locale: .app, comment: "Chart metric: estimated one rep max")
+            case .weight: String(localized: "Weight", bundle: .app, locale: .app, comment: "Chart metric: heaviest weight lifted")
+            case .volume: String(localized: "Volume", bundle: .app, locale: .app, comment: "Chart metric: weight times reps")
+            case .reps: String(localized: "Reps", bundle: .app, locale: .app, comment: "Chart metric: most reps")
+            }
+        }
     }
 
     enum TimeRange: String, CaseIterable, Identifiable {
         case month = "1M", threeMonths = "3M", sixMonths = "6M", year = "1Y", all = "All"
         var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .month: String(localized: "1M", bundle: .app, locale: .app, comment: "Chart range: one month")
+            case .threeMonths: String(localized: "3M", bundle: .app, locale: .app, comment: "Chart range: three months")
+            case .sixMonths: String(localized: "6M", bundle: .app, locale: .app, comment: "Chart range: six months")
+            case .year: String(localized: "1Y", bundle: .app, locale: .app, comment: "Chart range: one year")
+            case .all: String(localized: "All (time range)", defaultValue: "All", bundle: .app, locale: .app, comment: "Chart range: all time")
+            }
+        }
 
         var start: Date? {
             let calendar = Calendar.current
@@ -52,7 +72,9 @@ struct ExerciseProgressView: View {
     }
 
     private func label(for value: Double) -> String {
-        metric == .reps ? "\(Int(value)) reps" : "\(settings.number(value)) \(settings.unit.rawValue)"
+        metric == .reps
+            ? String(localized: "\(Int(value)) reps", bundle: .app, locale: .app)
+            : "\(settings.number(value)) \(settings.unit.rawValue)"
     }
 
     private var selectedSession: ExerciseSession? {
@@ -65,7 +87,7 @@ struct ExerciseProgressView: View {
             VStack(alignment: .leading, spacing: 16) {
                 chartCard
 
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                LazyVGrid(columns: StatTile.columns(2, for: typeSize), spacing: 12) {
                     if exercise.isWeighted {
                         StatTile(title: "Best e1RM", value: settings.estimate(allSessions.map(\.bestE1RM).max() ?? 0))
                         StatTile(title: "Heaviest", value: settings.weight(allSessions.map(\.topWeightKg).max() ?? 0))
@@ -86,7 +108,7 @@ struct ExerciseProgressView: View {
                 ForEach(allSessions.reversed()) { session in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text(session.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).year()))
+                            Text(session.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).year())
                                 .font(.subheadline.weight(.semibold))
                             Spacer()
                             if exercise.isWeighted {
@@ -109,14 +131,14 @@ struct ExerciseProgressView: View {
             .padding(.bottom, 24)
         }
         .background(Theme.background)
-        .navigationTitle(exercise.name)
+        .navigationTitle(exercise.displayName)
         .navigationBarTitleDisplayMode(.large)
     }
 
     private var chartCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             Picker("Metric", selection: $metric) {
-                ForEach(Metric.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Metric.allCases) { Text(verbatim: $0.title).tag($0) }
             }
             .pickerStyle(.segmented)
 
@@ -131,7 +153,7 @@ struct ExerciseProgressView: View {
             }
 
             Picker("Range", selection: $range) {
-                ForEach(TimeRange.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(TimeRange.allCases) { Text(verbatim: $0.title).tag($0) }
             }
             .pickerStyle(.segmented)
         }
@@ -148,7 +170,7 @@ struct ExerciseProgressView: View {
                     .monospacedDigit()
                     .contentTransition(.numericText())
                 HStack(spacing: 6) {
-                    Text(session.date.formatted(.dateTime.day().month(.abbreviated).year()))
+                    Text(session.date, format: .dateTime.day().month(.abbreviated).year())
                     if selectedSession == nil, let change {
                         Text(change)
                             .foregroundStyle(change.hasPrefix("-") ? .red : Theme.accent)
@@ -166,7 +188,10 @@ struct ExerciseProgressView: View {
         let delta = value(for: last) - value(for: first)
         let sign = delta >= 0 ? "+" : "-"
         let magnitude = metric == .reps ? "\(Int(abs(delta)))" : settings.number(abs(delta))
-        return "\(sign)\(magnitude) in \(range == .all ? "total" : range.rawValue)"
+        if range == .all {
+            return String(localized: "\(sign)\(magnitude) in total", bundle: .app, locale: .app, comment: "Change over the whole history, such as +12.5 in total")
+        }
+        return String(localized: "\(sign)\(magnitude) in \(range.title)", bundle: .app, locale: .app, comment: "Change over a chart range, such as +12.5 in 3M")
     }
 
     /// Phases in the order they first appear, each with its own color.
@@ -192,7 +217,7 @@ struct ExerciseProgressView: View {
             ForEach(sessions) { session in
                 LineMark(
                     x: .value("Date", session.date),
-                    y: .value(metric.rawValue, value(for: session))
+                    y: .value(metric.title, value(for: session))
                 )
                 .interpolationMethod(.catmullRom)
                 .foregroundStyle(Theme.accent)
@@ -201,14 +226,14 @@ struct ExerciseProgressView: View {
                 AreaMark(
                     x: .value("Date", session.date),
                     yStart: .value("Base", lower),
-                    yEnd: .value(metric.rawValue, value(for: session))
+                    yEnd: .value(metric.title, value(for: session))
                 )
                 .interpolationMethod(.catmullRom)
                 .foregroundStyle(LinearGradient(colors: [Theme.accent.opacity(0.25), .clear], startPoint: .top, endPoint: .bottom))
 
                 PointMark(
                     x: .value("Date", session.date),
-                    y: .value(metric.rawValue, value(for: session))
+                    y: .value(metric.title, value(for: session))
                 )
                 .foregroundStyle(by: .value("Phase", session.phaseName))
                 .symbolSize(session.id == selectedSession?.id ? 120 : 40)

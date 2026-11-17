@@ -36,15 +36,15 @@ struct NextProgramSheet: View {
                     Section {
                         Toggle("Copy current routines", isOn: $copyRoutines)
                     } footer: {
-                        Text(copyRoutines
-                            ? "Copies keep the days, exercises, overrides and bisets. Replace the exercises that change in each day. \(current.name) is archived with its history."
-                            : "The new program starts without days. \(current.name) is archived with its history.")
+                        copyRoutines
+                            ? Text("Copies keep the days, exercises, overrides and bisets. Replace the exercises that change in each day. \(current.displayName) is archived with its history.")
+                            : Text("The new program starts without days. \(current.displayName) is archived with its history.")
                     }
                 }
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
-            .navigationTitle(current == nil ? "Start a program" : "Next program")
+            .navigationTitle(current == nil ? Text("Start a program") : Text("Next program"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -74,19 +74,20 @@ struct ProgramFormSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @State private var plan: [DraftStep] = []
+    @State private var name = ""
     @State private var loaded = false
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Name", text: $program.name)
+                    TextField("Name", text: $name)
                     DatePicker("Started", selection: $program.startedAt, displayedComponents: .date)
                     Stepper("\(program.plannedWeeks) weeks planned", value: $program.plannedWeeks, in: 2...52)
                 }
                 if let endedAt = program.endedAt {
                     Section {
-                        LabeledContent("Ended", value: endedAt.formatted(date: .abbreviated, time: .omitted))
+                        LabeledContent("Ended", value: endedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: .app)))
                     }
                 }
 
@@ -99,9 +100,9 @@ struct ProgramFormSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
-                        let trimmed = program.name.trimmingCharacters(in: .whitespacesAndNewlines)
-                        let name = trimmed.isEmpty ? "Program" : trimmed
-                        if name != program.name { program.name = name }
+                        let edited = BuiltInName.edited(name, stored: program.name)
+                        let newName = edited.isEmpty ? String(localized: "Program", bundle: .app, locale: .app) : edited
+                        if newName != program.name { program.name = newName }
                         program.setPlan(plan.map { ($0.phase, $0.weeks) }, in: context)
                         dismiss()
                     }
@@ -110,6 +111,7 @@ struct ProgramFormSheet: View {
             .onAppear {
                 guard !loaded else { return }
                 loaded = true
+                name = program.displayName
                 plan = DraftStep.drafts(from: program)
             }
         }
@@ -222,20 +224,20 @@ struct ProgramListView: View {
     private func row(for program: Program) -> some View {
         NavigationLink(value: program.uuid) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(program.name)
+                Text(program.displayName)
                     .font(.headline)
                 Text(ProgramDetailView.dateRange(of: program))
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondaryText)
                 Text([
-                    counted(program.sortedRoutines.count, "day"),
-                    counted(program.weekCount, "week"),
-                    counted(program.finishedWorkouts.count, "workout"),
+                    counted(program.sortedRoutines.count, .days),
+                    counted(program.weekCount, .weeks),
+                    counted(program.finishedWorkouts.count, .workouts),
                 ].joined(separator: " · "))
                     .font(.caption)
                     .foregroundStyle(Theme.tertiaryText)
                 if program.isActive, let phase = program.currentPhase {
-                    Text("\(phase.name) phase · week \(program.currentPhaseWeek)")
+                    Text("\(phase.displayName) phase · week \(program.currentPhaseWeek)")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Theme.accent)
                 }
@@ -260,9 +262,10 @@ struct ProgramDetailView: View {
     @Environment(\.dismiss) private var dismiss
 
     static func dateRange(of program: Program) -> String {
-        let start = program.startedAt.formatted(.dateTime.month(.abbreviated).day().year())
-        guard let end = program.endedAt else { return "Since \(start)" }
-        return "\(start) to \(end.formatted(.dateTime.month(.abbreviated).day().year()))"
+        let start = program.startedAt.formatted(.dateTime.month(.abbreviated).day().year().locale(.app))
+        guard let end = program.endedAt else { return String(localized: "Since \(start)", bundle: .app, locale: .app, comment: "Start date of the current program") }
+        let finish = end.formatted(.dateTime.month(.abbreviated).day().year().locale(.app))
+        return String(localized: "\(start) to \(finish)", bundle: .app, locale: .app, comment: "Date range of a past program")
     }
 
     var body: some View {
@@ -273,7 +276,7 @@ struct ProgramDetailView: View {
             // A separate view, as adding up the program's history is too slow to repeat for the form.
             ProgramDetailList(program: program)
                 .equatable()
-                .navigationTitle(program.name)
+                .navigationTitle(program.displayName)
                 .toolbar {
                     // Symbols and titles, so the actions can join a vertical bar on iPhone Duo.
                     ToolbarItemGroup(placement: .primaryAction) {
@@ -290,6 +293,7 @@ struct ProgramDetailView: View {
 }
 
 private struct ProgramDetailList: View, Equatable {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let program: Program
 
     @Environment(AppSettings.self) private var settings
@@ -316,20 +320,20 @@ private struct ProgramDetailList: View, Equatable {
             Group {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(ProgramDetailView.dateRange(of: program))
-                    Text(program.isActive
-                        ? "Week \(program.currentWeek) of \(program.plannedWeeks)"
-                        : "\(program.weekCount) weeks, planned \(program.plannedWeeks)")
+                    program.isActive
+                        ? Text("Week \(program.currentWeek) of \(program.plannedWeeks)")
+                        : Text("\(program.weekCount) weeks, planned \(program.plannedWeeks)")
                     if program.isActive, let phase = program.currentPhase {
-                        Text("\(phase.name) phase, week \(program.currentPhaseWeek) of \(program.phaseWeeks)")
+                        Text("\(phase.displayName) phase, week \(program.currentPhaseWeek) of \(program.phaseWeeks)")
                     }
                 }
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                LazyVGrid(columns: StatTile.columns(3, for: typeSize), spacing: 12) {
                     StatTile(title: "Workouts", value: "\(stats.workouts.count)")
-                    StatTile(title: "Per week", value: stats.workoutsPerWeek.formatted(.number.precision(.fractionLength(0...1))))
+                    StatTile(title: "Per week", value: stats.workoutsPerWeek.formatted(.number.precision(.fractionLength(0...1)).locale(.app)))
                     StatTile(title: "Sets", value: "\(stats.totalSets)")
                 }
             }
@@ -364,10 +368,10 @@ private struct ProgramDetailList: View, Equatable {
                         CardLink(value: workout) {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(workout.name)
+                                    Text(workout.displayName)
                                         .font(.headline)
                                         .foregroundStyle(.white)
-                                    Text(workout.startedAt.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+                                    Text(workout.startedAt, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
                                         .font(.subheadline)
                                         .foregroundStyle(Theme.secondaryText)
                                 }
@@ -394,7 +398,7 @@ private struct ProgramDetailList: View, Equatable {
             RoutineEditorView(routine: routine)
         }
         .confirmationDialog(
-            "Delete \(routineToDelete?.name ?? "day")?",
+            routineToDelete.map { Text("Delete \($0.displayName)?") } ?? Text("Delete day?"),
             isPresented: Binding(get: { routineToDelete != nil }, set: { if !$0 { routineToDelete = nil } }),
             titleVisibility: .visible
         ) {
@@ -414,7 +418,7 @@ private struct ProgramDetailList: View, Equatable {
                     .font(.headline)
                 Spacer()
                 if let previous = self.previous {
-                    Text("vs \(previous.name)")
+                    Text("vs \(previous.displayName)")
                         .font(.caption)
                         .foregroundStyle(Theme.tertiaryText)
                         .lineLimit(1)
@@ -424,6 +428,8 @@ private struct ProgramDetailList: View, Equatable {
                 HStack(spacing: 10) {
                     Text(muscle.title)
                         .font(.subheadline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .frame(width: 78, alignment: .leading)
                     GeometryReader { proxy in
                         Capsule()
@@ -431,12 +437,12 @@ private struct ProgramDetailList: View, Equatable {
                             .frame(width: max(proxy.size.width * value / maxValue, 4))
                     }
                     .frame(height: 8)
-                    Text(value.formatted(.number.precision(.fractionLength(1))))
+                    Text(value, format: .number.precision(.fractionLength(1)))
                         .font(.subheadline.monospacedDigit().weight(.semibold))
                         .frame(width: 40, alignment: .trailing)
                     if let previous {
                         let delta = value - (previous.setsPerWeekByMuscle[muscle] ?? 0)
-                        Text(delta.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false))))
+                        Text(delta, format: .number.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false)))
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(delta >= 0 ? Theme.accentMuted : Color.red.opacity(0.8))
                             .frame(width: 40, alignment: .trailing)
@@ -462,10 +468,16 @@ private struct ProgramDetailList: View, Equatable {
                         Image(systemName: isDone ? "checkmark.circle.fill" : isCurrent ? "largecircle.fill.circle" : "circle")
                             .font(.subheadline)
                             .foregroundStyle(isDone || isCurrent ? Theme.accent : Theme.tertiaryText)
-                        Text(step.phase?.name ?? "Phase")
+                        Text(step.phase?.displayName ?? String(localized: "Phase", bundle: .app, locale: .app))
                             .font(.subheadline.weight(isCurrent ? .semibold : .regular))
                         Spacer()
-                        Text(isCurrent ? "Week \(program.currentPhaseWeek) of \(step.weeks)" : counted(step.weeks, "week"))
+                        Group {
+                            if isCurrent {
+                                Text("Week \(program.currentPhaseWeek) of \(step.weeks)")
+                            } else {
+                                Text(counted(step.weeks, .weeks))
+                            }
+                        }
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(isCurrent ? Theme.accent : Theme.secondaryText)
                     }
@@ -487,7 +499,7 @@ private struct ProgramDetailList: View, Equatable {
                     Text(run.name)
                         .font(.subheadline.weight(.semibold))
                     Spacer()
-                    Text("\(run.start.formatted(.dateTime.month(.abbreviated).day())) to \(run.end.formatted(.dateTime.month(.abbreviated).day())) · \(run.workouts) workouts")
+                    Text("\(run.start, format: .dateTime.month(.abbreviated).day()) to \(run.end, format: .dateTime.month(.abbreviated).day()) · \(counted(run.workouts, .workouts))")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(Theme.secondaryText)
                 }
@@ -504,13 +516,13 @@ private struct ProgramDetailList: View, Equatable {
                 .font(.headline)
             ForEach(lifts) { lift in
                 HStack {
-                    Text(lift.name)
+                    Text(BuiltInName.localized(lift.name))
                         .font(.subheadline)
                         .lineLimit(1)
                     Spacer()
-                    Text("\(settings.display(lift.start).formatted(.number.precision(.fractionLength(0...1)))) → \(settings.estimate(lift.end))")
+                    Text("\(settings.display(lift.start).formatted(.number.precision(.fractionLength(0...1)).locale(.app))) → \(settings.estimate(lift.end))")
                         .font(.subheadline.monospacedDigit())
-                    Text(lift.change.formatted(.percent.precision(.fractionLength(0...1)).sign(strategy: .always(includingZero: false))))
+                    Text(lift.change, format: .percent.precision(.fractionLength(0...1)).sign(strategy: .always(includingZero: false)))
                         .font(.caption.monospacedDigit().weight(.semibold))
                         .foregroundStyle(lift.change >= 0 ? Theme.accent : Color.red.opacity(0.8))
                         .frame(width: 56, alignment: .trailing)
@@ -530,7 +542,7 @@ private struct ProgramDetailList: View, Equatable {
                 .font(.title3.bold())
             Spacer()
             if let phase {
-                Text("\(phase.name) targets")
+                Text("\(phase.displayName) targets")
                     .font(.caption)
                     .foregroundStyle(Theme.tertiaryText)
             }
@@ -570,7 +582,7 @@ private struct ProgramDetailList: View, Equatable {
                                 ForEach(run) { item in
                                     let targets = item.targets(for: phase)
                                     HStack {
-                                        Text(item.exercise?.name ?? "Exercise")
+                                        Text(item.exercise?.displayName ?? String(localized: "Exercise", bundle: .app, locale: .app))
                                             .font(.subheadline)
                                             .foregroundStyle(Color(white: 0.85))
                                         Spacer()
@@ -609,7 +621,7 @@ private struct ProgramDetailList: View, Equatable {
             }
             .swipeActions(edge: .leading) {
                 Button("Duplicate", systemImage: "plus.square.on.square") {
-                    ProgramBuilder.copy(routine, into: program, name: "\(routine.displayName) copy", in: context)
+                    ProgramBuilder.copy(routine, into: program, name: Self.copyName(of: routine), in: context)
                 }
                 .tint(Theme.raised)
             }
@@ -638,10 +650,16 @@ private struct ProgramDetailList: View, Equatable {
         Button("Move later", systemImage: "arrow.down") { move(routine, by: 1, in: routines) }
             .disabled(index == routines.count - 1)
         Button("Duplicate", systemImage: "plus.square.on.square") {
-            ProgramBuilder.copy(routine, into: program, name: "\(routine.displayName) copy", in: context)
+            ProgramBuilder.copy(routine, into: program, name: Self.copyName(of: routine), in: context)
         }
         Divider()
         Button("Delete day", systemImage: "trash", role: .destructive) { routineToDelete = routine }
+    }
+
+    /// The name of a duplicated day, in the app's language: a copy is the user's own day, so it is
+    /// stored translated rather than as a built-in name.
+    private static func copyName(of routine: Routine) -> String {
+        String(localized: "\(routine.displayName) copy", bundle: .app, locale: .app, comment: "Name of a duplicated day, such as Chest copy")
     }
 
     private func addDay() {
@@ -701,14 +719,14 @@ struct ProgramStats {
         // Consecutive workouts in the same phase form one run.
         var runs: [PhaseRun] = []
         for workout in workouts {
-            let name = workout.phaseName ?? "No phase"
+            let name = workout.phaseDisplayName ?? String(localized: "No phase", bundle: .app, locale: .app)
             if let last = runs.last, last.name == name {
                 runs[runs.count - 1] = PhaseRun(name: name, start: last.start, end: workout.startedAt, workouts: last.workouts + 1, isCurrent: false)
             } else {
                 runs.append(PhaseRun(name: name, start: workout.startedAt, end: workout.startedAt, workouts: 1, isCurrent: false))
             }
         }
-        if program.isActive, let last = runs.last, last.name == program.currentPhase?.name {
+        if program.isActive, let last = runs.last, last.name == program.currentPhase?.displayName {
             runs[runs.count - 1] = PhaseRun(name: last.name, start: last.start, end: last.end, workouts: last.workouts, isCurrent: true)
         }
         phaseRuns = runs
@@ -768,26 +786,28 @@ private struct ProgramDeletionDialog: ViewModifier {
 
     func body(content: Content) -> some View {
         content.confirmationDialog(
-            "Delete \(program?.name ?? "program")?",
+            program.map { Text("Delete \($0.displayName)?") } ?? Text("Delete program?"),
             isPresented: Binding(get: { program != nil }, set: { if !$0 { program = nil } }),
             titleVisibility: .visible
         ) {
             if let program {
                 let workouts = program.finishedWorkouts.count
-                Button(workouts > 0 ? "Delete program, keep workouts" : "Delete program", role: .destructive) {
+                Button(role: .destructive) {
                     delete(program, includingWorkouts: false)
+                } label: {
+                    workouts > 0 ? Text("Delete program, keep workouts") : Text("Delete program")
                 }
                 if workouts > 0 {
-                    Button("Delete program and \(workouts) workout\(workouts == 1 ? "" : "s")", role: .destructive) {
+                    Button("Delete program and \(workouts) workouts", role: .destructive) {
                         delete(program, includingWorkouts: true)
                     }
                 }
             }
         } message: {
             if let program {
-                Text(program.isActive
-                    ? "This is your current program. Its days are deleted and you can start a new program from the Train tab."
-                    : "Its days are deleted. Workouts you keep stay in History without a program.")
+                program.isActive
+                    ? Text("This is your current program. Its days are deleted and you can start a new program from the Train tab.")
+                    : Text("Its days are deleted. Workouts you keep stay in History without a program.")
             }
         }
     }

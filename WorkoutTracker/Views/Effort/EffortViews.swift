@@ -17,7 +17,7 @@ struct EffortScale: View {
         .sensoryFeedback(.selection, trigger: effort) { _, new in isInteractive && new != nil }
         .accessibilityElement()
         .accessibilityLabel("Effort")
-        .accessibilityValue(effort.map { "\($0) of 10, \(SessionEffort.label(for: $0))" } ?? "Not rated")
+        .accessibilityValue(accessibilityValue)
         .accessibilityAdjustableAction { direction in
             guard isInteractive else { return }
             switch direction {
@@ -28,6 +28,11 @@ struct EffortScale: View {
         }
     }
 
+    private var accessibilityValue: String {
+        guard let effort else { return String(localized: "Not rated", bundle: .app, locale: .app) }
+        return String(localized: "\(effort) of 10, \(SessionEffort.label(for: effort))", bundle: .app, locale: .app)
+    }
+
     private func cell(_ value: Int) -> some View {
         let isFilled = effort.map { value <= $0 } ?? false
         let isSelected = effort == value
@@ -36,7 +41,7 @@ struct EffortScale: View {
                 .fill(isFilled ? Theme.accent.opacity(isSelected ? 1 : 0.55) : Theme.raised)
                 .frame(height: barHeight(value))
             if isInteractive {
-                Text("\(value)")
+                Text(verbatim: "\(value)")
                     .font(.caption2.weight(isSelected ? .bold : .medium).monospacedDigit())
                     .foregroundStyle(isSelected ? Theme.accent : Theme.tertiaryText)
             }
@@ -69,10 +74,12 @@ struct FeelingGrid: View {
                 Button {
                     if isOn { feelings.removeAll { $0 == feeling } } else { feelings.append(feeling) }
                 } label: {
+                    // Two lines rather than shrinking, for longer translations and larger text sizes.
                     Text(feeling.title)
                         .font(.subheadline.weight(.medium))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.85)
                         .foregroundStyle(isOn ? Color.black : Color.white)
                         .frame(maxWidth: .infinity, minHeight: 40)
                         .padding(.horizontal, 6)
@@ -120,12 +127,12 @@ struct EffortEditor: View {
                         .foregroundStyle(Theme.accent)
                         .contentTransition(.numericText())
                     Spacer(minLength: 8)
-                    Text("Load \(SessionEffort.load(effort: effort, duration: duration).formatted())")
+                    Text("Load \(SessionEffort.load(effort: effort, duration: duration), format: .number)")
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(Theme.secondaryText)
                         .contentTransition(.numericText())
                 } else {
-                    Text(showsDetails ? "Tap a number." : "Tap a number. You can skip this.")
+                    (showsDetails ? Text("Tap a number.") : Text("Tap a number. You can skip this."))
                         .font(.subheadline)
                         .foregroundStyle(Theme.tertiaryText)
                 }
@@ -201,10 +208,10 @@ struct EffortSheet: View {
                         .accessibilityLabel("Cancel")
                     Spacer()
                     VStack(spacing: 2) {
-                        Text(workout.name)
+                        Text(workout.displayName)
                             .font(.subheadline.weight(.semibold))
                             .lineLimit(1)
-                        Text("\(workout.startedAt.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))) · \(workout.durationText)")
+                        Text("\(workout.startedAt, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated)) · \(workout.durationText)")
                             .font(.caption)
                             .foregroundStyle(Theme.secondaryText)
                     }
@@ -258,7 +265,7 @@ struct EffortCard: View {
                     Text("Effort")
                         .font(.headline)
                     Spacer()
-                    Text(workout.isRated ? "Edit" : "Rate")
+                    (workout.isRated ? Text("Edit") : Text("Rate"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.accent)
                 }
@@ -285,13 +292,15 @@ struct EffortCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityText)
-        .accessibilityHint(workout.isRated ? "Edits the rating" : "Rates the workout")
+        .accessibilityHint(workout.isRated ? Text("Edits the rating") : Text("Rates the workout"))
     }
 
     private var accessibilityText: String {
-        guard let effort = workout.effort else { return "Effort, not rated" }
-        var parts = ["Effort \(effort) of 10, \(SessionEffort.label(for: effort))"]
-        if let load = workout.sessionLoad { parts.append("load \(load.formatted())") }
+        guard let effort = workout.effort else { return String(localized: "Effort, not rated", bundle: .app, locale: .app) }
+        var parts = [String(localized: "Effort \(effort) of 10, \(SessionEffort.label(for: effort))", bundle: .app, locale: .app)]
+        if let load = workout.sessionLoad {
+            parts.append(String(localized: "load \(load.formatted(.number.locale(.app)))", bundle: .app, locale: .app))
+        }
         if !workout.feelings.isEmpty { parts.append(workout.feelings.map(\.title).joined(separator: ", ")) }
         if let note = workout.note { parts.append(note) }
         return parts.joined(separator: ". ")
@@ -301,7 +310,7 @@ struct EffortCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .lastTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(Text("\(effort)").font(.system(size: 40, weight: .bold)))\(Text(" / 10").font(.subheadline).foregroundStyle(Theme.secondaryText))")
+                    Text("\(Text(verbatim: "\(effort)").font(.system(size: 40, weight: .bold)))\(Text(verbatim: " / 10").font(.subheadline).foregroundStyle(Theme.secondaryText))")
                         .monospacedDigit()
                     Text(SessionEffort.label(for: effort))
                         .font(.subheadline.weight(.semibold))
@@ -310,7 +319,7 @@ struct EffortCard: View {
                 Spacer(minLength: 8)
                 if let load = workout.sessionLoad {
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(load.formatted())
+                        Text(load, format: .number)
                             .font(.title3.weight(.semibold).monospacedDigit())
                         Text("load")
                             .font(.caption)

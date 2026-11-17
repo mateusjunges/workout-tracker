@@ -40,6 +40,9 @@ struct RootView: View {
                 SettingsView()
             }
         }
+        // Navigation titles and toolbars keep the string they were first given, so the tabs are
+        // rebuilt when the language changes. Selection and Settings' path live in the router.
+        .id(Localization.shared.language)
         // Here rather than on the Train tab, which is not always on screen when the workout ends on
         // Apple Watch.
         .onChange(of: activeWorkouts.first?.uuid) { previous, _ in

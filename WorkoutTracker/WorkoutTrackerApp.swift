@@ -22,6 +22,9 @@ final class AppRouter {
     var onboarding: OnboardingMode?
     /// A day for the Train tab to open in the day editor, set when setup ends on a new day.
     var routineToEdit: UUID?
+    /// The screens pushed in Settings, kept here so the Language screen stays open while the tabs
+    /// are rebuilt in the language just picked.
+    var settingsPath = NavigationPath()
 }
 
 /// App wide services. Kept outside of SwiftUI state so Live Activity intents can reach them
@@ -77,6 +80,7 @@ enum AppServices {
         }
     }()
     static let settings = AppSettings()
+    static let language = LanguagePreference()
     static let onboarding = OnboardingStore()
     static let restTimer = RestTimer()
     static let session = WorkoutSession(container: container, settings: settings, restTimer: restTimer)
@@ -87,6 +91,7 @@ struct WorkoutTrackerApp: App {
     @State private var router: AppRouter
 
     init() {
+        _ = AppServices.language
         let context = AppServices.container.mainContext
         // Read before seeding, which fills an empty store and marks the library as seeded.
         let storeHadData = Self.hasRecords(in: context)
@@ -132,6 +137,8 @@ struct WorkoutTrackerApp: App {
                 .environment(AppServices.restTimer)
                 .environment(AppServices.session)
                 .environment(router)
+                .environment(AppServices.language)
+                .appLocale()
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
                 .task { AppServices.session.refreshLiveActivity() }

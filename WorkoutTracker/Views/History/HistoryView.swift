@@ -111,8 +111,9 @@ struct HistoryView: View {
     private var workoutList: some View {
         Group {
             if workouts.isEmpty {
+                let title: LocalizedStringKey = programID == nil ? "No workouts yet" : "No workouts in this program"
                 ContentUnavailableView(
-                    programID == nil ? "No workouts yet" : "No workouts in this program",
+                    title,
                     systemImage: "calendar",
                     description: Text("Finished workouts show up here.")
                 )
@@ -126,7 +127,7 @@ struct HistoryView: View {
 
                     Section {
                         if shownWorkouts.isEmpty {
-                            Text(day == nil ? "No workouts in \(month.formatted(.dateTime.month(.wide)))." : "No workouts on this day.")
+                            (day == nil ? Text("No workouts in \(month, format: .dateTime.month(.wide)).") : Text("No workouts on this day."))
                                 .font(.subheadline)
                                 .foregroundStyle(Theme.secondaryText)
                                 .listRowBackground(Theme.card)
@@ -145,15 +146,15 @@ struct HistoryView: View {
                     } header: {
                         HStack {
                             if let day {
-                                Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                                Text(day, format: .dateTime.weekday(.wide).day().month(.wide))
                                 Spacer()
                                 Button("Show month") { self.day = nil }
                                     .foregroundStyle(Theme.accent)
                                     .buttonStyle(.plain)
                             } else {
-                                Text(month.formatted(.dateTime.month(.wide).year()))
+                                Text(month, format: .dateTime.month(.wide).year())
                                 Spacer()
-                                Text(counted(shownWorkouts.count, "workout"))
+                                Text(counted(shownWorkouts.count, .workouts))
                             }
                         }
                     }
@@ -162,7 +163,7 @@ struct HistoryView: View {
             }
         }
         .background(Theme.background)
-        .navigationTitle(selectedProgram?.name ?? "History")
+        .navigationTitle(selectedProgram?.displayName ?? String(localized: "History", bundle: .app, locale: .app))
         .toolbar {
             if programs.count > 1 {
                 ToolbarItem(placement: .primaryAction) {
@@ -170,7 +171,7 @@ struct HistoryView: View {
                         Picker("Program", selection: $programID) {
                             Text("All programs").tag(PersistentIdentifier?.none)
                             ForEach(programs) { program in
-                                Text(program.name).tag(Optional(program.persistentModelID))
+                                Text(program.displayName).tag(Optional(program.persistentModelID))
                             }
                         }
                     } label: {
@@ -180,7 +181,7 @@ struct HistoryView: View {
             }
         }
         .confirmationDialog(
-            "Delete \(workoutToDelete?.name ?? "workout")?",
+            "Delete \(workoutToDelete?.displayName ?? String(localized: "workout", bundle: .app, locale: .app))?",
             isPresented: Binding(get: { workoutToDelete != nil }, set: { if !$0 { workoutToDelete = nil } }),
             titleVisibility: .visible
         ) {
@@ -192,7 +193,7 @@ struct HistoryView: View {
             }
         } message: {
             if let workout = workoutToDelete {
-                Text("\(workout.startedAt.formatted(date: .abbreviated, time: .omitted)), \(counted(workout.doneSets.count, "set")). This cannot be undone.")
+                Text("\(workout.startedAt, format: Date.FormatStyle(date: .abbreviated, time: .omitted)), \(counted(workout.doneSets.count, .sets)). This cannot be undone.")
             }
         }
     }
@@ -205,7 +206,7 @@ private struct WorkoutRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                Text(workout.name)
+                Text(workout.displayName)
                     .font(.headline)
                 Spacer()
                 Text(settings.volume(workout.volumeKg))
@@ -213,7 +214,7 @@ private struct WorkoutRow: View {
                     .foregroundStyle(Theme.accentMuted)
             }
             HStack(alignment: .firstTextBaseline) {
-                Text("\(workout.startedAt.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))) · \(Duration.seconds(workout.duration).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))) · \(workout.doneSets.count) sets")
+                Text("\(workout.startedAt, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated)) · \(Duration.seconds(workout.duration), format: .units(allowed: [.hours, .minutes], width: .abbreviated)) · \(counted(workout.doneSets.count, .sets))")
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondaryText)
                 if let effort = workout.effort {
@@ -225,7 +226,7 @@ private struct WorkoutRow: View {
                         .accessibilityLabel("Effort \(effort), \(SessionEffort.label(for: effort))")
                 }
             }
-            Text(workout.sortedEntries.compactMap(\.exercise?.name).joined(separator: ", "))
+            Text(workout.sortedEntries.compactMap(\.exercise?.displayName).joined(separator: ", "))
                 .font(.footnote)
                 .foregroundStyle(Theme.tertiaryText)
                 .lineLimit(2)
@@ -235,6 +236,7 @@ private struct WorkoutRow: View {
 }
 
 struct WorkoutDetailView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Bindable var workout: Workout
 
     @Environment(\.modelContext) private var context
@@ -254,16 +256,16 @@ struct WorkoutDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(workout.startedAt.formatted(date: .complete, time: .shortened))
+                    Text(workout.startedAt, format: Date.FormatStyle(date: .complete, time: .shortened))
                     if let program = workout.program {
-                        Text([program.name, workout.routine?.name, workout.phaseName].compactMap { $0 }.joined(separator: " · "))
+                        Text([program.displayName, workout.routine?.displayName, workout.phaseDisplayName].compactMap { $0 }.joined(separator: " · "))
                     }
                 }
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText)
 
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    StatTile(title: "Time", value: Duration.seconds(workout.duration).formatted(.units(allowed: [.hours, .minutes], width: .narrow)))
+                LazyVGrid(columns: StatTile.columns(3, for: typeSize), spacing: 12) {
+                    StatTile(title: "Time", value: workout.durationText)
                     StatTile(title: "Volume", value: settings.volume(workout.volumeKg))
                     StatTile(title: "Sets", value: "\(workout.doneSets.count)")
                 }
@@ -292,7 +294,7 @@ struct WorkoutDetailView: View {
             .padding(.bottom, 24)
         }
         .background(Theme.background)
-        .navigationTitle(workout.name)
+        .navigationTitle(workout.displayName)
         .toolbar {
             // Symbols and titles, so the actions can join a vertical bar on iPhone Duo.
             ToolbarItemGroup(placement: .primaryAction) {
@@ -329,7 +331,7 @@ struct WorkoutDetailView: View {
 
     private func entrySection(_ entry: WorkoutEntry) -> some View {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(entry.exercise?.name ?? "Exercise")
+                        Text(entry.exercise?.displayName ?? String(localized: "Exercise", bundle: .app, locale: .app))
                             .font(.headline)
                             .padding(.bottom, 10)
                         ForEach(Array(entry.sortedSets.enumerated()), id: \.element.persistentModelID) { index, set in
@@ -338,7 +340,7 @@ struct WorkoutDetailView: View {
                                 editingSet = set
                             } label: {
                                 HStack {
-                                    Text("\(index + 1)")
+                                    Text(verbatim: "\(index + 1)")
                                         .foregroundStyle(Theme.tertiaryText)
                                         .frame(width: 24, alignment: .leading)
                                     Text(settings.setText(weightKg: set.weightKg, reps: set.reps, equipment: entry.exercise?.equipment))

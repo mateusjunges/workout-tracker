@@ -306,9 +306,9 @@ struct OnboardingView: View {
         ) {
             ForEach(phases) { phase in
                 ChoiceCard(
-                    title: Text(phase.name),
+                    title: Text(phase.displayName),
                     subtitle: Text(description(of: phase)),
-                    value: Text(phase.scheme).accessibilityLabel(Text("\(phase.sets) sets of \(phase.reps) reps")),
+                    value: Text(phase.scheme).accessibilityLabel(Text(verbatim: setsAndReps(phase.sets, phase.reps))),
                     badge: mode == .firstRun && phase.seedKey == "hypertrophy" ? Text("Good first phase") : nil,
                     isSelected: !usesCustomPhase && phase === effectivePhase
                 ) {
@@ -320,7 +320,7 @@ struct OnboardingView: View {
                 title: Text("Custom"),
                 subtitle: Text("Your own sets and reps."),
                 value: usesCustomPhase
-                    ? Text("\(customSets) × \(customReps)").accessibilityLabel(Text("\(customSets) sets of \(customReps) reps"))
+                    ? Text(verbatim: "\(customSets) × \(customReps)").accessibilityLabel(Text(verbatim: setsAndReps(customSets, customReps)))
                     : nil,
                 isSelected: usesCustomPhase
             ) {
@@ -344,11 +344,17 @@ struct OnboardingView: View {
 
     private func description(of phase: Phase) -> String {
         switch phase.seedKey {
-        case "strength": String(localized: "Heavier weights, fewer reps.")
-        case "hypertrophy": String(localized: "Moderate weights to build muscle.")
-        case "endurance": String(localized: "Lighter weights, many reps.")
-        default: String(localized: "\(phase.sets) sets of \(phase.reps) reps.")
+        case "strength": String(localized: "Heavier weights, fewer reps.", bundle: .app, locale: .app)
+        case "hypertrophy": String(localized: "Moderate weights to build muscle.", bundle: .app, locale: .app)
+        case "endurance": String(localized: "Lighter weights, many reps.", bundle: .app, locale: .app)
+        default: setsAndReps(phase.sets, phase.reps)
         }
+    }
+
+    /// "3 sets × 12 reps", each count with its own plural form.
+    private func setsAndReps(_ sets: Int, _ reps: Int) -> String {
+        let repsText = String(localized: "\(reps) reps", bundle: .app, locale: .app)
+        return "\(counted(sets, .sets)) × \(repsText)"
     }
 
     private var effectivePhase: Phase? {
@@ -391,9 +397,9 @@ struct OnboardingView: View {
         ) {
             if offersKeep, let originalProgram {
                 ChoiceCard(
-                    title: Text("Keep \(originalProgram.name)"),
+                    title: Text("Keep \(originalProgram.displayName)"),
                     subtitle: Text("Stay on your current days and exercises."),
-                    detail: Text(originalProgram.sortedRoutines.map(\.displayName).joined(separator: " · ")),
+                    detail: Text(verbatim: originalProgram.sortedRoutines.map(\.displayName).joined(separator: " · ")),
                     isSelected: programChoice == .keepCurrent
                 ) { selectedProgram = .keepCurrent }
             }
@@ -402,7 +408,7 @@ struct OnboardingView: View {
                 ChoiceCard(
                     title: Text(template.title),
                     subtitle: Text(template.summary),
-                    detail: Text(days.map(\.name).joined(separator: " · ")),
+                    detail: Text(verbatim: days.map { BuiltInName.localized($0.name) }.joined(separator: " · ")),
                     isSelected: programChoice == .template(template)
                 ) { selectedProgram = .template(template) }
             }
@@ -546,10 +552,10 @@ struct OnboardingView: View {
                     .padding(.top, 4)
             } else if let program = readyProgram {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(program.name)
+                    Text(program.displayName)
                         .font(.title3.weight(.semibold))
                     if let phase = program.currentPhase {
-                        Text("\(phase.name) phase · \(phase.scheme)")
+                        Text("\(phase.displayName) phase · \(phase.scheme)")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Theme.accent)
                     }
@@ -584,14 +590,14 @@ struct OnboardingView: View {
         let phase = readyProgram?.currentPhase
         return VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(applied?.createdProgram == true ? "Day 1" : "Up next")
+                (applied?.createdProgram == true ? Text("Day 1") : Text("Up next"))
                     .font(.caption.weight(.bold))
                     .textCase(.uppercase)
                     .foregroundStyle(Theme.tertiaryText)
                 Text(day.displayName)
                     .font(.title2.bold())
                 if let phase {
-                    Text("\(phase.name) phase · \(phase.scheme)")
+                    Text("\(phase.displayName) phase · \(phase.scheme)")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.accent)
                 }
@@ -602,21 +608,25 @@ struct OnboardingView: View {
                 ForEach(day.sortedItems) { item in
                     let targets = item.targets(for: phase)
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text("\(targets.sets) × \(targets.reps)")
+                        Text(verbatim: "\(targets.sets) × \(targets.reps)")
                             .font(.subheadline.weight(.semibold).monospacedDigit())
                             .foregroundStyle(Theme.secondaryText)
                             .frame(minWidth: 56, alignment: .leading)
-                        Text(item.exercise?.name ?? "Exercise")
+                        Text(verbatim: exerciseName(item))
                             .font(.body)
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text("\(item.exercise?.name ?? "Exercise"), \(targets.sets) sets of \(targets.reps) reps"))
+                    .accessibilityLabel(Text(verbatim: "\(exerciseName(item)), \(setsAndReps(targets.sets, targets.reps))"))
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
         .card()
+    }
+
+    private func exerciseName(_ item: RoutineItem) -> String {
+        item.exercise?.displayName ?? String(localized: "Exercise", bundle: .app, locale: .app)
     }
 
     // MARK: Finishing

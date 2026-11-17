@@ -11,16 +11,16 @@ enum SessionEffort {
     /// they sit between the anchors around them.
     static func label(for effort: Int) -> String {
         switch effort {
-        case ...0: "Rest"
-        case 1: "Very, very easy"
-        case 2: "Easy"
-        case 3: "Moderate"
-        case 4: "Somewhat hard"
-        case 5: "Hard"
-        case 6: "Hard to very hard"
-        case 7: "Very hard"
-        case 8, 9: "Very hard to maximal"
-        default: "Maximal"
+        case ...0: String(localized: "Rest (effort 0)", defaultValue: "Rest", bundle: .app, locale: .app, comment: "Effort 0 on the session RPE scale, resting")
+        case 1: String(localized: "Very, very easy", bundle: .app, locale: .app, comment: "Effort 1 on the session RPE scale")
+        case 2: String(localized: "Easy", bundle: .app, locale: .app, comment: "Effort 2 on the session RPE scale")
+        case 3: String(localized: "Moderate", bundle: .app, locale: .app, comment: "Effort 3 on the session RPE scale")
+        case 4: String(localized: "Somewhat hard", bundle: .app, locale: .app, comment: "Effort 4 on the session RPE scale")
+        case 5: String(localized: "Hard", bundle: .app, locale: .app, comment: "Effort 5 on the session RPE scale")
+        case 6: String(localized: "Hard to very hard", bundle: .app, locale: .app, comment: "Effort 6 on the session RPE scale")
+        case 7: String(localized: "Very hard", bundle: .app, locale: .app, comment: "Effort 7 on the session RPE scale")
+        case 8, 9: String(localized: "Very hard to maximal", bundle: .app, locale: .app, comment: "Effort 8 and 9 on the session RPE scale")
+        default: String(localized: "Maximal", bundle: .app, locale: .app, comment: "Effort 10 on the session RPE scale")
         }
     }
 
@@ -40,12 +40,12 @@ enum SessionFeeling: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .strong: "Felt strong"
-        case .pump: "Good pump"
-        case .lowEnergy: "Low energy"
-        case .poorSleep: "Slept badly"
-        case .sore: "Sore"
-        case .jointPain: "Joint pain"
+        case .strong: String(localized: "Felt strong", bundle: .app, locale: .app, comment: "Tag on a workout rating")
+        case .pump: String(localized: "Good pump", bundle: .app, locale: .app, comment: "Tag on a workout rating")
+        case .lowEnergy: String(localized: "Low energy", bundle: .app, locale: .app, comment: "Tag on a workout rating")
+        case .poorSleep: String(localized: "Slept badly", bundle: .app, locale: .app, comment: "Tag on a workout rating")
+        case .sore: String(localized: "Sore", bundle: .app, locale: .app, comment: "Tag on a workout rating: muscles still sore")
+        case .jointPain: String(localized: "Joint pain", bundle: .app, locale: .app, comment: "Tag on a workout rating")
         }
     }
 }

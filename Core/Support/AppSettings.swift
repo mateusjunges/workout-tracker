@@ -149,7 +149,7 @@ final class AppSettings {
     static let restOptions = [30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
 
     func restText(_ seconds: Int) -> String {
-        Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
+        Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond).locale(.app))
     }
 
     // MARK: Conversion and formatting
@@ -163,7 +163,7 @@ final class AppSettings {
     }
 
     func number(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...2)))
+        value.formatted(.number.precision(.fractionLength(0...2)).locale(.app))
     }
 
     func weight(_ kg: Double) -> String {
@@ -172,22 +172,23 @@ final class AppSettings {
 
     /// Estimates such as e1RM, shown with at most one decimal.
     func estimate(_ kg: Double) -> String {
-        "\(display(kg).formatted(.number.precision(.fractionLength(0...1)))) \(unit.rawValue)"
+        "\(display(kg).formatted(.number.precision(.fractionLength(0...1)).locale(.app))) \(unit.rawValue)"
     }
 
     /// Whole numbers for totals such as workout volume.
     func volume(_ kg: Double) -> String {
-        "\(display(kg).formatted(.number.precision(.fractionLength(0)))) \(unit.rawValue)"
+        "\(display(kg).formatted(.number.precision(.fractionLength(0)).locale(.app))) \(unit.rawValue)"
     }
 
-    /// "60 kg × 10", "BW × 12" or "BW +10 kg × 8".
+    /// "60 kg × 10", "BW × 12" or "BW +10 kg × 8". Bodyweight is "PC" (peso corporal) in Portuguese.
     func setText(weightKg: Double, reps: Int, equipment: Equipment?) -> String {
         "\(load(weightKg, equipment: equipment)) × \(reps)"
     }
 
     func load(_ weightKg: Double, equipment: Equipment?) -> String {
         if equipment == .bodyweight {
-            return weightKg > 0 ? "BW +\(weight(weightKg))" : "BW"
+            let bodyweight = String(localized: "BW", bundle: .app, locale: .app, comment: "Short for bodyweight, before the added weight as in BW +10 kg")
+            return weightKg > 0 ? "\(bodyweight) +\(weight(weightKg))" : bodyweight
         }
         return weight(weightKg)
     }
@@ -196,7 +197,7 @@ final class AppSettings {
     func plateText(forKg kg: Double) -> String? {
         let total = display(kg)
         let bar = barWeight
-        if abs(total - bar) < 0.01 { return "Empty bar" }
+        if abs(total - bar) < 0.01 { return String(localized: "Empty bar", bundle: .app, locale: .app) }
         guard total > bar else { return nil }
         let result = PlateCalculator.perSide(total: total, bar: bar, plates: plates)
         guard !result.plates.isEmpty else { return nil }
