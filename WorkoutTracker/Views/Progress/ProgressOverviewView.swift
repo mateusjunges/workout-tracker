@@ -13,10 +13,40 @@ struct ProgressOverviewView: View {
     @SceneStorage("progress.selection") private var selectionID: String?
     @State private var columnVisibility = NavigationSplitViewVisibility.all
 
-    private var selection: Binding<UUID?> { Binding(storage: $selectionID) }
+    /// What the detail shows: an exercise, or the training load.
+    private enum Item: Hashable {
+        case trainingLoad
+        case exercise(UUID)
+
+        static let trainingLoadKey = "trainingLoad"
+
+        init?(storage: String) {
+            if storage == Self.trainingLoadKey {
+                self = .trainingLoad
+            } else if let id = UUID(uuidString: storage) {
+                self = .exercise(id)
+            } else {
+                return nil
+            }
+        }
+
+        var storage: String {
+            switch self {
+            case .trainingLoad: Self.trainingLoadKey
+            case .exercise(let id): id.uuidString
+            }
+        }
+    }
+
+    private var selection: Binding<Item?> {
+        Binding(
+            get: { selectionID.flatMap(Item.init(storage:)) },
+            set: { selectionID = $0?.storage }
+        )
+    }
 
     private var selectedExercise: Exercise? {
-        guard let id = selection.wrappedValue else { return nil }
+        guard case .exercise(let id) = selection.wrappedValue else { return nil }
         return exercises.first { $0.uuid == id }
     }
 
@@ -56,7 +86,9 @@ struct ProgressOverviewView: View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             exerciseList
         } detail: {
-            if let exercise = selectedExercise {
+            if selection.wrappedValue == .trainingLoad {
+                TrainingLoadView()
+            } else if let exercise = selectedExercise {
                 ExerciseProgressView(exercise: exercise)
             } else {
                 ContentUnavailableView(
@@ -79,6 +111,13 @@ struct ProgressOverviewView: View {
                     .listRowBackground(Color.clear)
             }
 
+            Section {
+                NavigationLink(value: Item.trainingLoad) {
+                    TrainingLoadRow()
+                }
+                .listRowBackground(selection.wrappedValue == .trainingLoad ? Theme.raised : Theme.card)
+            }
+
             Section("Exercises") {
                 if rows.isEmpty {
                     Text(search.isEmpty ? "Log a workout to start tracking progress." : "No matching exercises.")
@@ -86,10 +125,10 @@ struct ProgressOverviewView: View {
                         .listRowBackground(Theme.card)
                 }
                 ForEach(rows) { row in
-                    NavigationLink(value: row.exercise.uuid) {
+                    NavigationLink(value: Item.exercise(row.exercise.uuid)) {
                         ExerciseProgressRow(exercise: row.exercise, sessions: row.sessions)
                     }
-                    .listRowBackground(selection.wrappedValue == row.exercise.uuid ? Theme.raised : Theme.card)
+                    .listRowBackground(selection.wrappedValue == .exercise(row.exercise.uuid) ? Theme.raised : Theme.card)
                 }
             }
         }
