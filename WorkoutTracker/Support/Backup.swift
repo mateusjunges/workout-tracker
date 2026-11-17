@@ -103,6 +103,11 @@ struct Backup: Codable {
         var routineID: UUID?
         var phaseID: UUID?
         var phaseName: String?
+        /// Optional, so backups made before ratings existed still restore, as unrated workouts.
+        var effort: Int?
+        var effortRatedAt: Date?
+        var feelings: [String]?
+        var note: String?
         var createdAt: Date
         var updatedAt: Date
         var entries: [EntryRecord]
@@ -220,6 +225,9 @@ struct Backup: Codable {
                     uuid: workout.uuid, name: workout.name, startedAt: workout.startedAt, finishedAt: workout.finishedAt,
                     programID: workout.program?.uuid, routineID: workout.routine?.uuid,
                     phaseID: workout.phase?.uuid, phaseName: workout.phaseName,
+                    effort: workout.effort, effortRatedAt: workout.effortRatedAt,
+                    feelings: workout.feelingsRaw.isEmpty ? nil : workout.feelingsRaw.split(separator: ",").map(String.init),
+                    note: workout.note,
                     createdAt: workout.createdAt, updatedAt: workout.updatedAt,
                     entries: workout.sortedEntries.map { entry in
                         EntryRecord(
@@ -359,6 +367,10 @@ struct Backup: Codable {
             stamp(workout, uuid: record.uuid, created: record.createdAt, updated: record.updatedAt)
             workout.finishedAt = record.finishedAt
             workout.phaseName = record.phaseName
+            workout.effort = record.effort.map { min(max($0, SessionEffort.range.lowerBound), SessionEffort.range.upperBound) }
+            workout.effortRatedAt = record.effortRatedAt
+            workout.feelingsRaw = (record.feelings ?? []).joined(separator: ",")
+            workout.note = record.note
             context.insert(workout)
             workout.program = record.programID.flatMap { programsByID[$0] }
             workout.routine = record.routineID.flatMap { routinesByID[$0] }

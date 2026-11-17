@@ -17,6 +17,7 @@ struct WorkoutSummaryView: View {
                 header
                     .padding(.bottom, 8)
                 stats(recap)
+                effort
                 if !recap.records.isEmpty {
                     records(recap)
                 }
@@ -29,6 +30,7 @@ struct WorkoutSummaryView: View {
             .padding(.bottom, 16)
         }
         .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
         .background(Theme.background)
         // Pinned, so the way out stays in reach however long the list of exercises gets.
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -45,6 +47,21 @@ struct WorkoutSummaryView: View {
         .onAppear {
             withAnimation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.4)) { appeared = true }
         }
+        // The rating is written as it changes; Done and swiping the sheet away both keep it.
+        .onDisappear { try? workout.modelContext?.save() }
+    }
+
+    /// Optional: Done without a rating leaves the workout unrated, and History can rate it later.
+    private var effort: some View {
+        EffortEditor(
+            effort: workout.effortBinding,
+            feelings: workout.feelingsBinding,
+            note: workout.noteBinding,
+            duration: workout.duration
+        )
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(radius: 24)
     }
 
     private var header: some View {

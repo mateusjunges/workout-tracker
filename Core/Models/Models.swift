@@ -371,6 +371,15 @@ final class Workout: SyncedRecord {
     var phase: Phase?
     /// Kept so history still reads correctly if the phase is renamed or deleted.
     var phaseName: String?
+    /// How hard the whole session felt, on the 0 to 10 CR-10 scale of session RPE, or nil when it
+    /// was never rated. Workouts from before ratings existed are simply unrated.
+    var effort: Int?
+    /// When the effort was last set, to tell a rating given at the gym from one added later.
+    var effortRatedAt: Date?
+    /// Context for the rating, as `SessionFeeling` raw values separated by commas.
+    var feelingsRaw: String = ""
+    /// A short note on how the session went.
+    var note: String?
 
     @Relationship(deleteRule: .cascade, inverse: \WorkoutEntry.workout)
     var entries: [WorkoutEntry]? = []
