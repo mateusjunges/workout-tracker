@@ -22,6 +22,22 @@ Unit tests live in `WorkoutTrackerTests` and use Swift Testing with an in-memory
 xcodebuild test -project WorkoutTracker.xcodeproj -scheme WorkoutTracker -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 ```
 
+## Languages
+
+The app is in English and Brazilian Portuguese. It follows the device's language by default, and Settings, Language can pick English or Português (Brasil) instead. The pick switches the app right away, without a relaunch: views take their strings and formatting from the `locale` environment set at the root, code outside of views looks strings up in `Bundle.app` and formats with `Locale.app`, and the tabs are rebuilt so navigation titles follow. Brazilian Portuguese is always formatted for Brazil, with comma decimals such as 82,5 kg, while English keeps the device's region.
+
+The pick is stored in the app's own `AppleLanguages` preference, the same one iOS writes under Settings, Apps, Workouts, Language, so the two never disagree and the next launch starts in it. System controls drawn by iOS, such as alert buttons, the search field's Cancel and VoiceOver's names for system elements, switch at that next launch. The Live Activity shows its own labels in the language the app sends along with each update. The watch app follows the iPhone's pick through iCloud key value storage and uses the watch's language for system default. Widgets have no strings of their own beyond the Live Activity.
+
+Strings live in `Shared/Localizable.xcstrings`, one catalog shared by the app, the widget extension and the watch app, with plural forms for every count. The HealthKit permission texts are in `WorkoutWatch/InfoPlist.xcstrings`. Built in exercises, phases, days and the starter program are stored with their English names, as they were seeded, so they read the same on every device, in iCloud and in backups. `Shared/BuiltInNames.xcstrings` translates them when shown, and a name the user typed is shown as typed. Editing a built in name and leaving it unchanged keeps the English one.
+
+Command line builds do not add new strings to the catalog. After adding strings, build once and sync the catalog with the extracted strings, or build in Xcode, which does it on its own:
+
+```sh
+xcrun xcstringstool sync Shared/Localizable.xcstrings --stringsdata $(find ~/Library/Developer/Xcode/DerivedData/WorkoutTracker-*/Build/Intermediates.noindex -name '*.stringsdata' -not -path '*Tests*')
+```
+
+`LocalizationTests` fails when a string has no Brazilian Portuguese translation, when a translation drops or adds an argument, or when a built in name has no translation.
+
 ## Apple Watch
 
 The watch app lives in `WorkoutWatch` and ships inside the iPhone app. It shares the models and the workout logic in `Core` with the iPhone app, syncs through the same iCloud container, and runs a HealthKit strength training session while a workout is in progress. Debug builds accept `-demo` for sample data, `-demoWorkout` (with `-demoDay <name>` and `-demoRest`) for a workout in progress, and `-page controls|set|exercises` to open a page, which is how the screenshots are made.
