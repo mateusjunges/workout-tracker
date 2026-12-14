@@ -90,6 +90,7 @@ The project is signed with the maintainer's team and uses the `iCloud.dev.junges
 1. Under Signing & Capabilities, pick your own team for the `WorkoutTracker`, `WorkoutWidgetsExtension` and `WorkoutWatch` targets.
 2. Change the bundle identifiers to a prefix you own, keeping the suffixes (`.Widgets` for the extension, `.watchkitapp` for the watch app).
 3. Create your own CloudKit container and point both entitlements files and the `cloudContainerID` constants in `WorkoutTrackerApp.swift` and `WorkoutWatchApp.swift` at it.
+4. In `WorkoutWatch.entitlements`, change `com.apple.developer.ubiquity-kvstore-identifier` to `$(TeamIdentifierPrefix)` followed by your iPhone app's bundle identifier. The iPhone app derives its key value store from its own bundle identifier, and the watch has to name the same store to share settings and the language with it.
 
 Please do not commit these changes in a pull request.
 
