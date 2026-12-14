@@ -77,15 +77,19 @@ There are no third party dependencies. Everything is SwiftUI, SwiftData, Activit
 
 Clone the repository, open `WorkoutTracker.xcodeproj` in Xcode and run the `WorkoutTracker` scheme on an iPhone simulator.
 
-The app runs fine without iCloud. When the build has no iCloud entitlement, or the container can not be reached, it falls back to a local store and logs `iCloud sync unavailable, using local storage only`. That means you can work on almost everything in the simulator without touching signing.
+In the simulator, the app runs without iCloud. When a simulator build has no iCloud entitlement, or the container can not be reached, it falls back to a local store and logs `iCloud sync unavailable, using local storage only`. If Xcode asks for a development team, pick your own. An unsigned build, which has no entitlements at all, also works:
+
+```sh
+xcodebuild build -project WorkoutTracker.xcodeproj -scheme WorkoutTracker -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+```
 
 ### Running on your own device
 
-The project is signed with the maintainer's team and uses the `iCloud.dev.junges.WorkoutTracker` container, which your account can not use. To run on a device:
+The project is signed with the maintainer's team and uses the `iCloud.dev.junges.WorkoutTracker` container, which your account can not use. On a device the local storage fallback does not apply: CloudKit stops the process when the container is missing from the entitlements, so a device build needs a container you own. To run on a device:
 
 1. Under Signing & Capabilities, pick your own team for the `WorkoutTracker`, `WorkoutWidgetsExtension` and `WorkoutWatch` targets.
 2. Change the bundle identifiers to a prefix you own, keeping the suffixes (`.Widgets` for the extension, `.watchkitapp` for the watch app).
-3. Either remove the iCloud capability, so the app uses local storage only, or create your own CloudKit container and point both entitlements files and the `cloudContainerID` constants in `WorkoutTrackerApp.swift` and `WorkoutWatchApp.swift` at it.
+3. Create your own CloudKit container and point both entitlements files and the `cloudContainerID` constants in `WorkoutTrackerApp.swift` and `WorkoutWatchApp.swift` at it.
 
 Please do not commit these changes in a pull request.
 
