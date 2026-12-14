@@ -4,16 +4,12 @@ Workouts is personal software. I built it for the way I train, I use it every we
 
 Contributions are welcome, but the bar is high and my time is limited. I will close pull requests that do not fit, often with a short comment and sometimes without one. That is not personal. If you want the app to work differently, a fork is the right place for it.
 
-## Open an issue first
-
-Anything larger than a small, obvious fix needs an issue before a pull request. Describe the problem, not just the solution, and wait until we agree on an approach. A pull request for a feature nobody asked for will most likely be closed, however good the code is.
-
 ## What is likely to be accepted
 
 - Bug fixes with clear steps to reproduce.
 - Fixes to the English or Brazilian Portuguese text, and accessibility improvements.
 - Performance improvements backed by a measurement.
-- Small features that fit how the app already works, after we agreed on them in an issue.
+- Small features that fit how the app already works.
 
 ## What will be closed
 
