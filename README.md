@@ -1,26 +1,137 @@
-<img src="assets/app-icon.svg" width="64" height="64" alt="">
+<p align="center">
+  <img src="assets/app-icon.svg" width="96" height="96" alt="Workouts app icon">
+</p>
 
-# Workouts
+<h1 align="center">Workouts</h1>
 
-A personal SwiftUI workout tracker for iPhone and iPad, built around a weekly split. Training is organized in programs of a few months, each with its own days and exercises; starting the next program copies the days so you only swap the exercises that change. Within a program, phases such as Strength, Hypertrophy and Endurance set the sets and reps for every exercise, and starting weights follow the phase: they come from the last time you did the exercise in that phase, or are estimated from your estimated 1RM. Build routines, log sets with a wheel picker, see the plates to load for barbell lifts, rest between sets with a timer, and follow your progress with estimated 1RM charts. After a workout you can rate how hard the whole session felt on the 0 to 10 scale sports scientists use for session RPE, with a few optional tags and a note. The rating times the workout's minutes is its training load, which Progress adds up per week. Rating is optional, and History can add or change it later. Data is stored with SwiftData and syncs through your private iCloud account with CloudKit, so it follows you to a new phone without any server. Settings sync through iCloud key value storage. Settings also has an export and import of a JSON backup, which uses the same stable identifiers and could seed an API later.
+<p align="center">
+  A workout tracker for iPhone, iPad and Apple Watch, built around a weekly split.<br>
+  Programs, phases and plates. No account, no tracking, no server.
+</p>
 
-While a workout is running, a Live Activity on the lock screen and in the Dynamic Island shows the next set and the rest countdown. Its buttons adjust the weight and reps, log the set, skip the rest and, once every planned set is logged, finish the workout without opening the app. A workout finished this way leaves a short recap on the lock screen, and the summary screen is waiting when the app opens.
+<p align="center">
+  <img src="https://img.shields.io/badge/iOS-18%2B-black" alt="iOS 18 or later">
+  <img src="https://img.shields.io/badge/watchOS-11%2B-black" alt="watchOS 11 or later">
+  <img src="https://img.shields.io/badge/SwiftUI-SwiftData-black" alt="SwiftUI and SwiftData">
+  <img src="https://img.shields.io/badge/languages-English%20%7C%20Portugu%C3%AAs-black" alt="English and Brazilian Portuguese">
+</p>
 
-## Running
+![Workouts on iPhone](appstore/creative/header.png)
 
-Open `WorkoutTracker.xcodeproj` in Xcode and run the `WorkoutTracker` scheme on a simulator or your iPhone. To run on a device, pick your personal team under Signing & Capabilities for both the `WorkoutTracker` and `WorkoutWidgetsExtension` targets.
+Workouts is for lifters who train on a weekly split and change things up on a schedule. Training is organized in programs of a few months, each with its own days and exercises. Within a program, phases such as Strength, Hypertrophy and Endurance set the sets and reps for every exercise, and the app works out the weights, the plates to load and the rest between sets. Everything is stored with SwiftData and synced through your private iCloud account, so there is nothing to sign up for and nothing leaves your Apple account.
 
-Debug builds accept a `-demo` launch argument that fills an empty database with ten weeks of sample Push, Pull and Legs workouts, which is handy for trying the charts.
+The app is published on the App Store as Track Your Workouts.
 
-A new install opens on a short setup: what programs, phases and weights are about, the units and plates you own, how many days you train, a starting phase and a program from a template, then the first workout. It shows only until it is finished or skipped, never to someone who had data before it existed or whose data is already in iCloud, and Settings can replay it. Debug builds accept `-onboarding` to show it whatever the store holds, and `-skipOnboarding` to never show it.
+## Screenshots
+
+<p align="center">
+  <img src="appstore/screenshots/01-train.png" width="32%" alt="Train tab with the current program and days">
+  <img src="appstore/screenshots/02-workout.png" width="32%" alt="Workout in progress with sets and the rest timer">
+  <img src="appstore/screenshots/03-logger.png" width="32%" alt="Logging a set with the weight and reps wheel">
+</p>
+<p align="center">
+  <img src="appstore/screenshots/04-live.png" width="32%" alt="Live Activity on the lock screen">
+  <img src="appstore/screenshots/05-progress.png" width="32%" alt="Progress charts">
+  <img src="appstore/screenshots/06-program.png" width="32%" alt="Program summary">
+</p>
+
+### Apple Watch
+
+<p align="center">
+  <img src="appstore/screenshots-watch/01-set.png" width="19%" alt="Logging a set on the watch">
+  <img src="appstore/screenshots-watch/02-rest.png" width="19%" alt="Rest timer on the watch">
+  <img src="appstore/screenshots-watch/03-controls.png" width="19%" alt="Workout controls on the watch">
+  <img src="appstore/screenshots-watch/04-exercises.png" width="19%" alt="Exercise list on the watch">
+  <img src="appstore/screenshots-watch/05-start.png" width="19%" alt="Starting a workout on the watch">
+</p>
+
+### iPad
+
+<p align="center">
+  <img src="appstore/screenshots-ipad/02-workout.png" width="49%" alt="Workout in progress on iPad">
+  <img src="appstore/screenshots-ipad/04-progress.png" width="49%" alt="Progress charts on iPad">
+</p>
+
+## Features
+
+- **Programs, not just workouts.** Set up the days of your split and follow them in order. Starting the next program copies the days over, so you only swap the exercises that change.
+- **Phases that set your reps.** Strength, Hypertrophy, Endurance or phases of your own set the sets and reps for every exercise, with overrides where needed. Plan the order of phases and get a nudge when it is time to switch.
+- **Weights that follow the phase.** Starting weights come from the last time you did the exercise in the same phase, or are estimated from your estimated one rep max and rounded to the plates you own.
+- **Fast logging.** Spin a wheel to the weight and reps and tap the check. Every barbell set shows the plates to load on each side, exercises can be paired into bisets and trisets, and a rest timer runs between sets.
+- **Lock screen and Dynamic Island.** A Live Activity shows the next set and the rest countdown. Its buttons adjust the weight and reps, log the set, skip the rest and finish the workout without opening the app.
+- **Apple Watch.** Log sets with the Digital Crown while a HealthKit strength training session runs on your wrist.
+- **Session effort.** After a workout, rate how hard it felt on the 0 to 10 session RPE scale, with optional tags and a note. The rating times the workout's minutes is its training load, which Progress adds up per week.
+- **Progress.** Charts for estimated one rep max, weight, volume and reps, colored by phase, plus a per program summary of weekly sets per muscle and how your lifts moved compared with the previous program.
+- **Your data stays yours.** No account, no analytics, no ads. Data syncs through your private CloudKit database, settings through iCloud key value storage, and Settings can export and import a JSON backup.
+- **Two languages.** English and Brazilian Portuguese, switchable in the app without a relaunch.
+
+## Requirements
+
+- Xcode 27 (the CI builds with it)
+- iOS 18 or later for the iPhone and iPad app
+- watchOS 11 or later for the watch app
+
+There are no third party dependencies. Everything is SwiftUI, SwiftData, ActivityKit, App Intents and HealthKit.
+
+## Getting started
+
+Clone the repository, open `WorkoutTracker.xcodeproj` in Xcode and run the `WorkoutTracker` scheme on an iPhone simulator.
+
+In the simulator, the app runs without iCloud. When a simulator build has no iCloud entitlement, or the container can not be reached, it falls back to a local store and logs `iCloud sync unavailable, using local storage only`. If Xcode asks for a development team, pick your own. An unsigned build, which has no entitlements at all, also works:
+
+```sh
+xcodebuild build -project WorkoutTracker.xcodeproj -scheme WorkoutTracker -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+```
+
+### Running on your own device
+
+The project is signed with the maintainer's team and uses the `iCloud.dev.junges.WorkoutTracker` container, which your account can not use. On a device the local storage fallback does not apply: CloudKit stops the process when the container is missing from the entitlements, so a device build needs a container you own. To run on a device:
+
+1. Under Signing & Capabilities, pick your own team for the `WorkoutTracker`, `WorkoutWidgetsExtension` and `WorkoutWatch` targets.
+2. Replace every `dev.junges` in the project with a reverse domain prefix you own, for example with `grep -rl dev.junges --exclude-dir=.git --exclude=README.md . | xargs sed -i '' 's/dev\.junges/com.example/g'`. Besides the bundle identifiers, the prefix appears in places that have to stay in step with them: the CloudKit container in both entitlements files and the `cloudContainerID` constants, the watch's companion app identifier in the build settings, and the watch's key value store identifier, which has to name the iPhone app's store for settings and the language to sync between them.
+3. Build and run on your iPhone once. Xcode registers the app identifiers and the new CloudKit container with your account.
+
+Please do not commit these changes in a pull request.
+
+### Launch arguments
+
+Debug builds accept a few launch arguments, set under Product, Scheme, Edit Scheme, Arguments:
+
+| Argument | What it does |
+| --- | --- |
+| `-demo` | Fills an empty database with ten weeks of sample Push, Pull and Legs workouts, handy for the charts. |
+| `-onboarding` | Shows the setup flow whatever the store holds. |
+| `-skipOnboarding` | Never shows the setup flow. |
+| `-initCloudKitSchema` | Creates every CloudKit record type in the development environment. See [iCloud](#icloud). |
+| `-demoWorkout` | Watch only. Starts a workout in progress, together with `-demoDay <name>` and `-demoRest`. |
+| `-page controls\|set\|exercises` | Watch only. Opens a page of the workout screen. |
+
+A new install opens on a short setup: what programs, phases and weights are about, the units and plates you own, how many days you train, a starting phase and a program from a template, then the first workout. It shows only until it is finished or skipped, never to someone who had data before it existed or whose data is already in iCloud, and Settings can replay it.
+
+## Project structure
+
+| Folder | Contents |
+| --- | --- |
+| `Core` | SwiftData models and the workout logic shared by the iPhone and watch apps: program and workout builders, load estimation, the rest timer, settings. |
+| `Shared` | Code and string catalogs shared with the widget extension: the theme, the Live Activity attributes, App Intents and localization. |
+| `WorkoutTracker` | The iPhone and iPad app, with its views grouped by tab. |
+| `WorkoutWidgets` | The Live Activity extension. |
+| `WorkoutWatch` | The Apple Watch app and its HealthKit session. |
+| `WorkoutTrackerTests` | Unit tests. |
+| `appstore` | App Store listing, privacy policy and screenshots. |
+| `docs` | Screen recordings of a few flows. |
 
 ## Tests
 
-Unit tests live in `WorkoutTrackerTests` and use Swift Testing with an in-memory store. Run them from Xcode with Cmd+U, or from the command line:
+Unit tests live in `WorkoutTrackerTests` and use Swift Testing with an in memory store. Run them from Xcode with Cmd+U, or from the command line:
 
 ```sh
 xcodebuild test -project WorkoutTracker.xcodeproj -scheme WorkoutTracker -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 ```
+
+## Contributing
+
+Workouts is personal software, built mainly for my own training, and contributions are held to a high bar. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or a pull request: it covers what is likely to be accepted, what will be closed, and what a pull request needs.
 
 ## Languages
 
@@ -48,7 +159,7 @@ The app uses the `iCloud.dev.junges.WorkoutTracker` CloudKit container. Builds r
 
 ## Releasing
 
-Publishing a GitHub release uploads a build to TestFlight. The workflow in `.github/workflows/testflight.yml` runs the tests, archives the app on GitHub's Xcode 27 runner and uploads it with an App Store Connect API key. The release tag sets the version, so `v1.2.0` becomes version 1.2.0, and the workflow run number becomes the build number.
+This section is for the maintainer. Publishing a GitHub release uploads a build to TestFlight. The workflow in `.github/workflows/testflight.yml` runs the tests, archives the app on GitHub's Xcode 27 runner and uploads it with an App Store Connect API key. The release tag sets the version, so `v1.2.0` becomes version 1.2.0, and the workflow run number becomes the build number. The workflow only runs on published releases and manual dispatch, never on pull requests, so the signing secrets are not exposed to forks.
 
 One time setup:
 
@@ -71,6 +182,6 @@ To release, publish a release from `main`:
 gh release create v1.0.0 --generate-notes
 ```
 
-The workflow can also be started by hand from the Actions tab with a version. The build shows up in TestFlight once Apple has processed it, usually within a few minutes of the upload. Each run takes about ten minutes on a macOS runner, which GitHub bills at ten times the Linux rate for private repositories.
+The workflow can also be started by hand from the Actions tab with a version. The build shows up in TestFlight once Apple has processed it, usually within a few minutes of the upload. Each run takes about ten minutes on a macOS runner.
 
 The version lives in the project's build settings (`MARKETING_VERSION`), shared by the app and the Live Activity extension, and the workflow overrides it from the tag. The app declares that it only uses exempt encryption, so uploads skip the export compliance question.
