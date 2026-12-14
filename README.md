@@ -131,13 +131,7 @@ xcodebuild test -project WorkoutTracker.xcodeproj -scheme WorkoutTracker -destin
 
 ## Contributing
 
-Issues and pull requests are welcome. For anything larger than a small fix, please open an issue first so we can agree on the approach before you spend time on it.
-
-A few things to keep in mind:
-
-- Run the tests before opening a pull request. `LocalizationTests` fails when a new string has no Brazilian Portuguese translation, so add one (see [Languages](#languages)).
-- SwiftData models sync through CloudKit, so model changes must be additive. See [iCloud](#icloud).
-- Keep signing, team and bundle identifier changes out of pull requests.
+Workouts is personal software, built mainly for my own training, and contributions are held to a high bar. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or a pull request: it covers what is likely to be accepted, what will be closed, and what a pull request needs.
 
 ## Languages
 
