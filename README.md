@@ -88,9 +88,8 @@ xcodebuild build -project WorkoutTracker.xcodeproj -scheme WorkoutTracker -desti
 The project is signed with the maintainer's team and uses the `iCloud.dev.junges.WorkoutTracker` container, which your account can not use. On a device the local storage fallback does not apply: CloudKit stops the process when the container is missing from the entitlements, so a device build needs a container you own. To run on a device:
 
 1. Under Signing & Capabilities, pick your own team for the `WorkoutTracker`, `WorkoutWidgetsExtension` and `WorkoutWatch` targets.
-2. Change the bundle identifiers to a prefix you own, keeping the suffixes (`.Widgets` for the extension, `.watchkitapp` for the watch app).
-3. Create your own CloudKit container and point both entitlements files and the `cloudContainerID` constants in `WorkoutTrackerApp.swift` and `WorkoutWatchApp.swift` at it.
-4. In `WorkoutWatch.entitlements`, change `com.apple.developer.ubiquity-kvstore-identifier` to `$(TeamIdentifierPrefix)` followed by your iPhone app's bundle identifier. The iPhone app derives its key value store from its own bundle identifier, and the watch has to name the same store to share settings and the language with it.
+2. Replace every `dev.junges` in the project with a reverse domain prefix you own, for example with `grep -rl dev.junges --exclude-dir=.git --exclude=README.md . | xargs sed -i '' 's/dev\.junges/com.example/g'`. Besides the bundle identifiers, the prefix appears in places that have to stay in step with them: the CloudKit container in both entitlements files and the `cloudContainerID` constants, the watch's companion app identifier in the build settings, and the watch's key value store identifier, which has to name the iPhone app's store for settings and the language to sync between them.
+3. Build and run on your iPhone once. Xcode registers the app identifiers and the new CloudKit container with your account.
 
 Please do not commit these changes in a pull request.
 
