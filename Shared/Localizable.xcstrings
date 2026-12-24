@@ -4260,6 +4260,16 @@
         }
       }
     },
+    "Rotate barbell" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Girar barra"
+          }
+        }
+      }
+    },
     "Routine overrides for this phase are removed and a program using it will ask you to choose another. Past workouts keep its name." : {
       "localizations" : {
         "pt-BR" : {

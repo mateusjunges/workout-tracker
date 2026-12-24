@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Bottom sheet for logging a set's weight and reps with wheel pickers.
+/// Bottom sheet for logging a set's weight and reps.
 struct SetLoggerSheet: View {
     let set: WorkoutSet
     let exercise: Exercise?
@@ -10,7 +10,10 @@ struct SetLoggerSheet: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @State private var showWeightWheel = false
+    @State private var showRepWheel = false
     @State private var weightIndex = 0
     @State private var reps: Int
     @State private var initialIndex = 0
@@ -65,34 +68,22 @@ struct SetLoggerSheet: View {
             .padding(.horizontal, 24)
             .padding(.top, 24)
 
-            summary
-                .padding(.top, 28)
-
-            Text(plateText ?? " ")
-                .font(.subheadline)
-                .monospacedDigit()
-                .foregroundStyle(Theme.tertiaryText)
-                .padding(.top, 6)
-
-            HStack(spacing: 0) {
-                wheel(title: equipment == .bodyweight ? Text("Added \(settings.unit.rawValue)") : Text(verbatim: settings.unit.rawValue)) {
-                    Picker("Weight", selection: $weightIndex) {
-                        let scale = scale
-                        ForEach(0..<scale.count, id: \.self) { index in
-                            Text(settings.number(scale.value(at: index))).tag(index)
-                        }
+            if equipment == .barbell {
+                barbellControls
+            } else {
+                summary.padding(.top, 28)
+                    .padding(.bottom, 24)
+                HStack(spacing: 0) {
+                    wheel(title: equipment == .bodyweight ? Text("Added \(settings.unit.rawValue)") : Text(verbatim: settings.unit.rawValue)) {
+                        weightPicker
+                    }
+                    wheel(title: Text("reps", comment: "Title above the reps wheel")) {
+                        repPicker
                     }
                 }
-                wheel(title: Text("reps", comment: "Title above the reps wheel")) {
-                    Picker("Reps", selection: $reps) {
-                        ForEach(0...100, id: \.self) { value in
-                            Text("\(value)").tag(value)
-                        }
-                    }
-                }
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
 
             if set.isDone, let onUndo {
                 Button("Mark as not done") {
@@ -115,9 +106,98 @@ struct SetLoggerSheet: View {
             initialIndex = set.weightKg > 0 && abs(scale.value(at: weightIndex) - current) < 0.001 ? weightIndex : -1
         }
         .sensoryFeedback(.selection, trigger: reps)
-        .presentationDetents([.height(540)])
-        .presentationBackground(Theme.card)
+        .presentationDetents([.height(equipment == .barbell ? (set.isDone ? 618 : 586) : 540)])
+        .presentationBackground(equipment == .barbell ? Color(white: 0.035) : Theme.card)
         .presentationCornerRadius(44)
+    }
+
+    private var weightPicker: some View {
+        Picker("Weight", selection: $weightIndex) {
+            let scale = scale
+            ForEach(0..<scale.count, id: \.self) { index in
+                Text(settings.number(scale.value(at: index))).tag(index)
+            }
+        }
+    }
+
+    private var repPicker: some View {
+        Picker("Reps", selection: $reps) {
+            ForEach(0...100, id: \.self) { value in
+                Text("\(value)").tag(value)
+            }
+        }
+    }
+
+    private var barbellControls: some View {
+        let load = settings.display(weightKg)
+        let stack = PlateCalculator.perSide(total: load, bar: settings.barWeight, plates: settings.plates)
+        return VStack(spacing: 0) {
+            BarbellView(plates: stack.plates, unit: settings.unit)
+                .frame(minHeight: 76, idealHeight: 208, maxHeight: 208)
+                .padding(.top, 8)
+            Text(plateText ?? " ")
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 24)
+                .padding(.top, 6)
+
+            Button { showWeightWheel = true } label: {
+                HStack(alignment: .bottom, spacing: 10) {
+                    DotWeight(value: settings.number(load))
+                        .id(load)
+                        .transition(.opacity)
+                    Text(verbatim: settings.unit.rawValue)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .frame(height: 70)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: load)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Weight")
+            .accessibilityValue(settings.weight(weightKg))
+            .popover(isPresented: $showWeightWheel) {
+                pickerPopup(title: Text("Weight")) { weightPicker }
+            }
+            .padding(.top, 20)
+
+            BarbellDial(scale: scale, selection: $weightIndex)
+                .padding(.top, 20)
+
+            HStack(spacing: 4) {
+                CircleIconButton(systemName: "minus", size: 48) { reps -= 1 }
+                    .disabled(reps <= 0)
+                    .accessibilityLabel("Fewer reps")
+                Button { showRepWheel = true } label: {
+                    Text("\(reps) reps")
+                        .font(.title3.weight(.semibold).monospacedDigit())
+                        .contentTransition(.numericText())
+                        .animation(.snappy, value: reps)
+                        .frame(minWidth: 116, minHeight: 48)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .popover(isPresented: $showRepWheel) {
+                    pickerPopup(title: Text("Reps")) { repPicker }
+                }
+                CircleIconButton(systemName: "plus", size: 48) { reps += 1 }
+                    .disabled(reps >= 100)
+                    .accessibilityLabel("More reps")
+            }
+            .padding(5)
+            .background(Theme.card, in: Capsule())
+            .padding(.vertical, 6)
+        }
+    }
+
+    private func pickerPopup<Content: View>(title: Text, @ViewBuilder content: () -> Content) -> some View {
+        wheel(title: title, content: content)
+            .frame(width: 180)
+            .padding(.vertical)
+            .presentationCompactAdaptation(.popover)
     }
 
     private var summary: some View {

@@ -57,7 +57,7 @@ The app is published on the App Store as Track Your Workouts.
 - **Programs, not just workouts.** Set up the days of your split and follow them in order. Starting the next program copies the days over, so you only swap the exercises that change.
 - **Phases that set your reps.** Strength, Hypertrophy, Endurance or phases of your own set the sets and reps for every exercise, with overrides where needed. Plan the order of phases and get a nudge when it is time to switch.
 - **Weights that follow the phase.** Starting weights come from the last time you did the exercise in the same phase, or are estimated from your estimated one rep max and rounded to the plates you own.
-- **Fast logging.** Spin a wheel to the weight and reps and tap the check. Every barbell set shows the plates to load on each side, exercises can be paired into bisets and trisets, and a rest timer runs between sets.
+- **Fast logging.** For barbell sets, swipe the dial to [watch the plates slide on and off](docs/barbell/barbell.mp4). Tap the bar to see it end-on, or tap the weight or reps to open a wheel. Tap the check to log the set. Exercises can be paired into bisets and trisets, and a rest timer runs between sets.
 - **Lock screen and Dynamic Island.** A Live Activity shows the next set and the rest countdown. Its buttons adjust the weight and reps, log the set, skip the rest and finish the workout without opening the app.
 - **Apple Watch.** Log sets with the Digital Crown while a HealthKit strength training session runs on your wrist.
 - **Session effort.** After a workout, rate how hard it felt on the 0 to 10 session RPE scale, with optional tags and a note. The rating times the workout's minutes is its training load, which Progress adds up per week.
