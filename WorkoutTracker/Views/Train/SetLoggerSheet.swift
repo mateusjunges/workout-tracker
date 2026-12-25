@@ -144,16 +144,22 @@ struct SetLoggerSheet: View {
                 .padding(.top, 6)
 
             Button { showWeightWheel = true } label: {
-                HStack(alignment: .bottom, spacing: 10) {
-                    DotWeight(value: settings.number(load))
-                        .id(load)
-                        .transition(.opacity)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: settings.number(load))
+                        .font(.system(size: 80, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .tracking(-2)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.55)
+                        .contentTransition(.numericText(value: load))
                     Text(verbatim: settings.unit.rawValue)
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(.secondary)
+                        .fixedSize()
                 }
-                .frame(height: 70)
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: load)
+                .padding(.horizontal, 24)
+                .frame(height: 94)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: load)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -162,10 +168,10 @@ struct SetLoggerSheet: View {
             .popover(isPresented: $showWeightWheel) {
                 pickerPopup(title: Text("Weight")) { weightPicker }
             }
-            .padding(.top, 20)
+            .padding(.top, 8)
 
             BarbellDial(scale: scale, selection: $weightIndex)
-                .padding(.top, 20)
+                .padding(.top, 8)
 
             HStack(spacing: 4) {
                 CircleIconButton(systemName: "minus", size: 48) { reps -= 1 }
