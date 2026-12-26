@@ -159,7 +159,9 @@ The app uses the `iCloud.dev.junges.WorkoutTracker` CloudKit container. Builds r
 
 ## Releasing
 
-This section is for the maintainer. Publishing a GitHub release uploads a build to TestFlight. The workflow in `.github/workflows/testflight.yml` runs the tests, archives the app on GitHub's Xcode 27 runner and uploads it with an App Store Connect API key. The release tag sets the version, so `v1.2.0` becomes version 1.2.0, and the workflow run number becomes the build number. The workflow only runs on published releases and manual dispatch, never on pull requests, so the signing secrets are not exposed to forks.
+Publishing a stable GitHub release submits the app for App Review. Apple releases the update automatically after approval. Use a GitHub prerelease or run **TestFlight and App Review** manually from the Actions tab for a TestFlight-only build.
+
+The [workflow](.github/workflows/testflight.yml) runs the tests, archives the app on the Xcode 27 runner and uploads it to TestFlight. The tag sets the version and the workflow run number sets the build number. For stable releases, the `app-review` job waits up to 55 minutes for Apple to process that exact iOS build, updates What’s New in both languages and submits it using the same App Store Connect key. This assumes an existing published app with English (U.S.) and Brazilian Portuguese listings. The workflow never runs on pull requests.
 
 One time setup:
 
@@ -176,12 +178,20 @@ One time setup:
 
 5. In the [CloudKit Console](https://icloud.developer.apple.com), deploy the schema to production. TestFlight builds use the production database, so sync only works there after this step.
 
-To release, publish a release from `main`:
+### Publishing an update
 
-```sh
-gh release create v1.0.0 --generate-notes
+Publish a release from `main` with a numeric tag such as `v1.6.0`. Include both headings below exactly once in the GitHub release description. Use plain text, up to 4,000 characters per language. Each section ends at the next top-level or second-level heading, so GitHub’s generated changelog can follow these sections.
+
+```markdown
+## en-US
+Swipe the weight dial to see which plates to add or remove on each side of the bar.
+
+## pt-BR
+Deslize o seletor de carga para ver quais anilhas colocar ou tirar de cada lado da barra.
 ```
 
-The workflow can also be started by hand from the Actions tab with a version. The build shows up in TestFlight once Apple has processed it, usually within a few minutes of the upload. Each run takes about ten minutes on a macOS runner.
+To publish from the command line, save the two sections in a file and run `gh release create v1.6.0 --target main --notes-file notes.md --generate-notes` with the new tag.
+
+If a section is missing or invalid, edit the release description and choose **Re-run failed jobs** in Actions. This reads the updated notes and reuses the uploaded build. You can also retry this way if processing times out or a previous review is still open. Wait for Apple to finish processing or resolve the other review first. A retry skips a build that is already in review.
 
 The version lives in the project's build settings (`MARKETING_VERSION`), shared by the app and the Live Activity extension, and the workflow overrides it from the tag. The app declares that it only uses exempt encryption, so uploads skip the export compliance question.
