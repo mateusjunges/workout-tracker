@@ -29,8 +29,8 @@ Contributions are welcome, but the bar is high and my time is limited. I will cl
   xcodebuild test -project WorkoutTracker.xcodeproj -scheme WorkoutTracker -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
   ```
 
-- Translate every new string into Brazilian Portuguese. `LocalizationTests` fails otherwise. The [Languages](README.md#languages) section explains how the string catalog is kept up to date.
-- Keep model changes additive. Data syncs through CloudKit, so new properties need a default value or must be optional, and existing ones can not be renamed or removed. See [iCloud](README.md#icloud).
+- Translate every new string into Brazilian Portuguese. `LocalizationTests` fails otherwise. The [Languages](docs/development.md#languages) section explains how the string catalog is kept up to date.
+- Keep model changes additive. Data syncs through CloudKit, so new properties need a default value or must be optional, and existing ones can not be renamed or removed. See [iCloud](docs/development.md#icloud).
 - Follow the style of the code around your change.
 - Explain why the change is needed in the description, and add screenshots for anything visible.
 
